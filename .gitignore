@@ -1,7 +1,12 @@
+# Python environment
 .venv/
-.env
 __pycache__/
 *.pyc
-.ipynb_checkpoints/
-.vscode/
-.DS_Store
+
+# Client confidential data
+data/raw/
+data/processed/
+data/quality_reports/
+
+# Local environment
+.env
