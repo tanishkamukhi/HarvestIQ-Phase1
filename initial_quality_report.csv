@@ -1,0 +1,13 @@
+file,total_rows,missing_columns,extra_columns,duplicate_id_rows,missing_values_total
+SCGP_kapas_2025_12.csv,563,0,0,10,902
+SCGP_kapas_2026_01.csv,685,0,0,8,1074
+SCGP_kapas_2026_02.csv,532,0,0,16,834
+SCGP_kapas_2026_03.csv,326,0,0,16,503
+SCGP_kapas_2026_04.csv,195,0,0,10,332
+SCGP_kapas_2026_05.csv,131,0,0,14,212
+SCGP_kapas_2026_06.csv,86,0,0,12,129
+SCGP_kapas_2026_07.csv,124,0,0,7,189
+SCGP_kapas_2026_08.csv,228,0,0,8,370
+SCGP_kapas_2026_09.csv,321,0,0,10,533
+SCGP_kapas_2026_10.csv,461,0,0,10,763
+SCGP_kapas_2026_11.csv,583,0,0,10,951
