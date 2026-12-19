@@ -50,6 +50,53 @@ The following assumptions require team review and approval before implementation
 - Other grade mappings will remain pending until approved.
 - Amount discrepancies will be reported for investigation.
 
+### 4.1 Market Analysis Decisions Pending Confirmation
+
+Updated: 19 December 2026
+
+The following items have been identified during
+the design revision following client feedback
+received on 18 December 2026.
+
+| Decision Required | Proposed Approach | Status |
+|---|---|---|
+| APMC moisture basis | Verify whether published market prices represent the standard 8% moisture basis | Pending |
+| Effective purchase price | Use cotton purchase amount excluding broker commission divided by applicable adjusted quantity | Pending |
+| Source quantity interpretation | Confirm the meaning and unit of QTY before conversion | Pending |
+| Broker commission calculation base | Confirm the applicable amount for calculating the 1% commission | Pending |
+| Overlapping broker and yard categories | Confirm market mapping priority | Pending |
+| Gondal grade benchmark selection | Confirm applicable minimum, maximum or modal price | Pending |
+| Cotton variety compatibility | Confirm suitable factory grade and APMC variety mappings | Pending |
+| Missing market prices | Flag unmatched records without silently substituting prices | Pending |
+| Historical market coverage | Verify Rajkot and Gondal data availability for the complete reporting period | Pending |
+
+### 4.2 Existing BRD and Client-Confirmed Rules
+
+- Standard moisture level is 8%, as defined in the BRD.
+- Moisture recorded as "High" is treated as 12%
+  and the affected record must be flagged.
+- For every full percentage point above 8% moisture,
+  deduct 1% of the applicable weight.
+- Percentage deductions apply to weight, not price.
+- Broker purchases are included in market comparisons.
+- The 1% broker commission is reported separately.
+- Gondal yard purchases use Gondal APMC prices.
+- Rajkot gate purchases use Rajkot APMC prices.
+- Every original purchase row must be accounted for
+  in the reconciliation.
+
+No pending assumption will be treated as an
+approved business rule.
+
+Full market data collection and development beyond
+the first data slice remain paused until written
+client approval is received.
+
+Related documentation:
+
+- [Design Document](design.md)
+- [Market Data Sources](market-data-sources.md)
+
 ## 5. Data Sources
 
 - Client purchase files: December 2025 – November 2026.
