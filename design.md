@@ -7,7 +7,7 @@
 - Release: v1.0.0
 - Prepared by: Stayleen Mudholkar
 - Responsibility: Market Data Analysis
-- Status: Draft – Pending Client Approval
+- Status: Revised Draft - Changes Requested - Pending Client Approval
 
 ## 1. Project Overview
 
@@ -103,7 +103,8 @@ Final column definitions will be verified against the source files.
 - Identify duplicate transaction IDs.
 - Identify test records and conflicting transactions.
 - Standardize quantities into kilograms.
-- Standardize comparable prices into INR per 20 kg.
+- Standardize comparable prices into INR per Quintal
+  and retain INR per 20 kg for factory reporting.
 - Flag invalid dates, quantities and prices.
 - Record every correction and rejection.
 - Reconcile input row counts with loaded and quarantined rows.
@@ -125,7 +126,9 @@ The priority of market selection for overlapping broker and yard categories requ
 
 ## 9. Market Data Integration
 
-- Source: Agmarknet or data.gov.in.
+- Primary reference source: AGMARKNET.
+- Alternative sources: CEDA Agri Market Data and
+  data.gov.in, subject to coverage verification.
 - Commodity: Raw cotton (Kapas).
 - Markets: Rajkot and Gondal APMC.
 - Period: December 2025 to November 2026.
@@ -135,6 +138,73 @@ The priority of market selection for overlapping broker and yard categories requ
 - Standardize market price units before comparison.
 - Match purchase records with the appropriate market, date and grade.
 - Preserve original public market data without manual editing.
+
+### 9.1 Detailed Market Data Documentation
+
+Detailed public market data research and the proposed
+comparison methodology are maintained in
+[Market Data Sources](market-data-sources.md).
+
+### 9.2 Client-Requested Market Comparison Rules
+
+Updated on 19 December 2026 in response to client
+feedback received on 18 December 2026.
+
+- AGMARKNET is the original public market reference
+  source for Rajkot and Gondal APMCs.
+- Alternative public sources will be evaluated for
+  historical coverage and data verification.
+- Gondal yard purchases will use Gondal APMC prices.
+- Rajkot gate purchases will use Rajkot APMC prices.
+- Broker purchases will be included in the comparison
+  using Rajkot APMC prices.
+- The 1% broker commission will be reported separately
+  from the cotton purchase price.
+- All price comparisons will use consistent units.
+- The standard moisture basis is 8%.
+- Moisture recorded as "High" will be interpreted
+  as 12%, and the affected records will be flagged.
+- For every full percentage point above 8% moisture,
+  1% of the applicable weight will be deducted.
+- Percentage deductions apply to weight, not price.
+- Missing market prices and unmatched purchase
+  records will be flagged and retained for reconciliation.
+
+### 9.3 Common Moisture Basis
+
+The expected weight deduction will be calculated as:
+
+Expected Deduction (%) =
+max(0, floor(Moisture Percentage - 8))
+
+Adjusted Weight =
+Applicable Weight * (1 - Expected Deduction (%) / 100)
+
+The proposed effective purchase price will use the
+cotton purchase amount excluding broker commission
+and the applicable adjusted quantity.
+
+The official amount calculation, quantity basis and
+published APMC moisture basis require confirmation.
+
+Comparisons with an unverified market moisture basis
+will be flagged and will not be presented as confirmed
+like-for-like comparisons.
+
+### 9.4 Outstanding Decisions and Approval
+
+Unresolved business rules and calculation assumptions
+will be maintained in the
+[Decision Log](decision-log.md).
+
+Detailed market data risks, validation checks,
+benchmark selection and financial impact measures
+are documented in
+[Market Data Sources](market-data-sources.md).
+
+Full market data collection and implementation beyond
+the first data slice remain paused until written
+client approval is received.
 
 ## 10. Business Measures
 
@@ -158,7 +228,11 @@ Price Difference = Comparable Purchase Price - Market Benchmark Price
 
 Premium Percentage = (Price Difference / Market Benchmark Price) * 100
 
-Financial Impact = Price Difference * Comparable Quantity in 20 kg units
+Financial Impact =
+Price Difference per Quintal * Comparable Quantity in Quintals
+
+Equivalent calculations may use INR per Man
+(20 kg), provided the quantity uses the same unit.
 
 Positive financial impact represents additional purchase cost.
 
@@ -222,15 +296,42 @@ The Streamlit dashboard will include:
 
 Forecasting is outside the scope of Phase 1.
 
+
 ## 16. Client Approval
 
-- Document version: 0.1
-- Status: Draft
-- Client submission date: Pending
+- Document version: 0.2 (Proposed Revision)
+- Initial client submission date: 18 December 2026
+- Initial submission time: 10:12 PM
+- Submitted by: Tanishka Mukhi
+- Client feedback received: 18 December 2026
+- Status: Changes Requested - Pending Approval
+- Revised submission date: Pending
 - Client approval date: Pending
 - Approval evidence: Pending
 
-Development beyond the first data slice will remain paused until client approval or written permission is received.
+### Revision Summary - 19 December 2026
+
+The market data documentation has been revised
+to address the client's feedback regarding:
+
+- Rajkot and Gondal APMC benchmark mapping.
+- Common 8% moisture basis methodology.
+- Treatment of "High" moisture as 12% with flagging.
+- Percentage-based weight deductions.
+- Separate reporting of the 1% broker commission.
+- Price and quantity standardization.
+- Market data validation and risk mitigation.
+
+The actual database schema, row reconciliation counts
+and remaining validation results require team
+confirmation before the consolidated submission.
+
+The published APMC moisture basis and unresolved
+calculation assumptions require further confirmation.
+
+Development beyond the first data slice remains
+paused until written client approval is received.
+
 
 ## 17. Conclusion
 
