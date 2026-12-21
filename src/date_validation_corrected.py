@@ -3,61 +3,115 @@ from pathlib import Path
 import pandas as pd
 
 DATA_FOLDER = Path("data/raw")
-csv_files = sorted(DATA_FOLDER.glob("*.csv"))
+OUTPUT_FOLDER = Path("data/quality_reports")
 
-results = []
+DATE_COLUMNS = ["TXN_DATE", "PAY_DATE"]
 
-for file in csv_files:
-    df = pd.read_csv(file, dtype=str)
 
-    for column in ["TXN_DATE", "PAY_DATE"]:
-        values = df[column].fillna("").str.strip()
+def parse_mixed_dates(values):
+    """
+    Parse mixed date formats consistently.
+    Original source values are not modified.
+    """
+    cleaned_values = values.astype("string").str.strip()
 
-        non_blank = values != ""
-        present_values = values[non_blank]
+    blank_mask = cleaned_values.isna() | cleaned_values.eq("")
+    present_values = cleaned_values[~blank_mask]
 
-        parsed = pd.to_datetime(
-            present_values,
-            format="mixed",
-            dayfirst=True,
-            errors="coerce"
-        )
+    parsed_dates = pd.to_datetime(
+        present_values,
+        format="mixed",
+        dayfirst=True,
+        errors="coerce"
+    )
 
-        invalid_values = present_values[parsed.isna()]
+    return blank_mask, parsed_dates
 
-        results.append({
-            "file_name": file.name,
-            "column_name": column,
-            "total_rows": len(df),
-            "blank_values": int((~non_blank).sum()),
-            "valid_dates": int(parsed.notna().sum()),
-            "invalid_dates": int(parsed.isna().sum())
-        })
 
-        if len(invalid_values) > 0:
-            print(f"\nFILE: {file.name}")
-            print(f"COLUMN: {column}")
-            print("Unparseable values:")
-            print(invalid_values.value_counts().head(10).to_string())
+def main():
+    csv_files = sorted(DATA_FOLDER.glob("*.csv"))
 
-report = pd.DataFrame(results)
+    if not csv_files:
+        print(f"No CSV files found in: {DATA_FOLDER}")
+        return
 
-print("\nCORRECTED DATE VALIDATION REPORT")
-print(report.to_string(index=False))
+    results = []
 
-print("\nTOTALS BY COLUMN")
-print(
-    report.groupby("column_name")[
+    for file in csv_files:
+        print(f"\nProcessing: {file.name}")
+
+        df = pd.read_csv(file, dtype=str)
+
+        for column in DATE_COLUMNS:
+
+            if column not in df.columns:
+                results.append({
+                    "file_name": file.name,
+                    "column_name": column,
+                    "total_rows": len(df),
+                    "blank_values": 0,
+                    "valid_dates": 0,
+                    "invalid_dates": 0,
+                    "column_missing": True
+                })
+                print(f"  {column}: COLUMN MISSING")
+                continue
+
+            blank_mask, parsed_dates = parse_mixed_dates(df[column])
+
+            invalid_values = parsed_dates[parsed_dates.isna()]
+
+            blank_count = int(blank_mask.sum())
+            valid_count = int(parsed_dates.notna().sum())
+            invalid_count = int(parsed_dates.isna().sum())
+
+            results.append({
+                "file_name": file.name,
+                "column_name": column,
+                "total_rows": len(df),
+                "blank_values": blank_count,
+                "valid_dates": valid_count,
+                "invalid_dates": invalid_count,
+                "column_missing": False
+            })
+
+            print(
+                f"  {column}: "
+                f"Valid={valid_count}, "
+                f"Blank={blank_count}, "
+                f"Invalid={invalid_count}"
+            )
+
+            if invalid_count > 0:
+                print("  Unparseable date examples:")
+                print(
+                    invalid_values.astype(str)
+                    .value_counts()
+                    .head(5)
+                    .to_string()
+                )
+
+    report = pd.DataFrame(results)
+
+    print("\nDATE VALIDATION REPORT")
+    print(report.to_string(index=False))
+
+    print("\nTOTALS BY COLUMN")
+
+    totals = report.groupby("column_name")[
         ["blank_values", "valid_dates", "invalid_dates"]
-    ].sum().to_string()
-)
+    ].sum()
 
-output_folder = Path("data/quality_reports")
-output_folder.mkdir(parents=True, exist_ok=True)
+    print(totals.to_string())
 
-report.to_csv(
-    output_folder / "corrected_date_validation_report.csv",
-    index=False
-)
+    OUTPUT_FOLDER.mkdir(parents=True, exist_ok=True)
 
-print("\nReport saved successfully.")
+    output_file = OUTPUT_FOLDER / "corrected_date_validation_report.csv"
+
+    report.to_csv(output_file, index=False)
+
+    print(f"\nReport saved: {output_file}")
+
+
+if __name__ == "__main__":
+    main()

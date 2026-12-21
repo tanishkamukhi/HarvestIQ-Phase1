@@ -1,60 +1,161 @@
 
 from pathlib import Path
+import hashlib
 import pandas as pd
 
 DATA_FOLDER = Path("data/raw")
-csv_files = sorted(DATA_FOLDER.glob("*.csv"))
+OUTPUT_FOLDER = Path("data/quality_reports")
 
-results = []
+TRANSACTION_COLUMN = "TXN_NO"
 
-for file in csv_files:
-    df = pd.read_csv(file, dtype=str)
 
-    # Clean spaces around transaction IDs
-    txn_ids = df["TXN_NO"].fillna("").str.strip()
+def hash_transaction_id(transaction_id):
+    """Create a consistent, non-reversible identifier for reporting."""
+    return hashlib.sha256(
+        transaction_id.encode("utf-8")
+    ).hexdigest()[:12]
 
-    # Ignore blank transaction IDs
-    valid_ids = txn_ids[txn_ids != ""]
 
-    # Count occurrences of each transaction ID
-    id_counts = valid_ids.value_counts()
+def main():
+    csv_files = sorted(DATA_FOLDER.glob("*.csv"))
 
-    # IDs appearing more than once
-    duplicate_groups = id_counts[id_counts > 1]
+    if not csv_files:
+        print("No CSV files found.")
+        return
 
-    duplicate_id_groups = len(duplicate_groups)
-    rows_in_duplicate_groups = int(duplicate_groups.sum())
-    excess_duplicate_rows = int(
-        (duplicate_groups - 1).sum()
+    all_rows = []
+
+    for file in csv_files:
+        print(f"Reading: {file.name}")
+
+        df = pd.read_csv(file, dtype=str)
+
+        if TRANSACTION_COLUMN not in df.columns:
+            print(f"WARNING: TXN_NO missing in {file.name}")
+            continue
+
+        txn_ids = df[TRANSACTION_COLUMN].astype("string").str.strip()
+
+        for index, transaction_id in txn_ids.items():
+            if pd.isna(transaction_id) or transaction_id == "":
+                continue
+
+            all_rows.append({
+                "file_name": file.name,
+                # CSV row number includes the header row.
+                "source_row_number": int(index) + 2,
+                "transaction_id": transaction_id
+            })
+
+    if not all_rows:
+        print("No non-blank transaction IDs found.")
+        return
+
+    combined = pd.DataFrame(all_rows)
+
+    # Count each transaction ID across every input file.
+    id_counts = combined["transaction_id"].value_counts()
+
+    duplicate_ids = id_counts[id_counts > 1].index
+
+    duplicate_rows = combined[
+        combined["transaction_id"].isin(duplicate_ids)
+    ].copy()
+
+    detail_results = []
+
+    for transaction_id, group in duplicate_rows.groupby(
+        "transaction_id"
+    ):
+        occurrence_count = len(group)
+        file_count = group["file_name"].nunique()
+
+        if file_count > 1:
+            duplicate_scope = "CROSS_FILE"
+        else:
+            duplicate_scope = "WITHIN_FILE"
+
+        safe_id = hash_transaction_id(transaction_id)
+
+        for _, row in group.iterrows():
+            detail_results.append({
+                "transaction_id_hash": safe_id,
+                "file_name": row["file_name"],
+                "source_row_number": row["source_row_number"],
+                "occurrences": occurrence_count,
+                "files_involved": file_count,
+                "duplicate_scope": duplicate_scope,
+                "reason": (
+                    "Transaction ID appears more than once "
+                    "across input files"
+                )
+            })
+
+    detail_report = pd.DataFrame(detail_results)
+
+    # Summarise duplicate groups.
+    summary_results = []
+
+    for scope in ["WITHIN_FILE", "CROSS_FILE"]:
+        scope_rows = detail_report[
+            detail_report["duplicate_scope"] == scope
+        ]
+
+        if scope_rows.empty:
+            groups = 0
+            rows = 0
+            excess = 0
+        else:
+            grouped = scope_rows.groupby("transaction_id_hash")
+
+            groups = len(grouped)
+            rows = len(scope_rows)
+
+            excess = int(
+                (grouped["transaction_id_hash"].count() - 1).sum()
+            )
+
+        summary_results.append({
+            "duplicate_scope": scope,
+            "duplicate_id_groups": groups,
+            "rows_in_duplicate_groups": rows,
+            "excess_duplicate_rows": excess
+        })
+
+    summary_report = pd.DataFrame(summary_results)
+
+    print("\nCROSS-FILE DUPLICATE INVESTIGATION")
+    print(summary_report.to_string(index=False))
+
+    print("\nTOTAL DUPLICATE GROUPS:",
+          summary_report["duplicate_id_groups"].sum())
+
+    print("TOTAL ROWS IN DUPLICATE GROUPS:",
+          summary_report["rows_in_duplicate_groups"].sum())
+
+    print("TOTAL EXCESS DUPLICATE ROWS:",
+          summary_report["excess_duplicate_rows"].sum())
+
+    print("\nDUPLICATE ROW LOCATIONS")
+    if detail_report.empty:
+        print("No duplicate transaction IDs found.")
+    else:
+        print(detail_report.to_string(index=False))
+
+    OUTPUT_FOLDER.mkdir(parents=True, exist_ok=True)
+
+    summary_report.to_csv(
+        OUTPUT_FOLDER / "duplicate_investigation_report.csv",
+        index=False
     )
 
-    results.append({
-        "file_name": file.name,
-        "duplicate_id_groups": duplicate_id_groups,
-        "rows_in_duplicate_groups": rows_in_duplicate_groups,
-        "excess_duplicate_rows": excess_duplicate_rows
-    })
+    detail_report.to_csv(
+        OUTPUT_FOLDER / "duplicate_transaction_rows.csv",
+        index=False
+    )
 
-report = pd.DataFrame(results)
+    print("\nBoth duplicate reports saved successfully.")
 
-print("\nDUPLICATE TRANSACTION ID INVESTIGATION")
-print(report.to_string(index=False))
 
-print("\nTOTAL DUPLICATE ID GROUPS:",
-      report["duplicate_id_groups"].sum())
-
-print("TOTAL ROWS IN DUPLICATE GROUPS:",
-      report["rows_in_duplicate_groups"].sum())
-
-print("TOTAL EXCESS DUPLICATE ROWS:",
-      report["excess_duplicate_rows"].sum())
-
-output_folder = Path("data/quality_reports")
-output_folder.mkdir(parents=True, exist_ok=True)
-
-report.to_csv(
-    output_folder / "duplicate_investigation_report.csv",
-    index=False
-)
-
-print("\nReport saved successfully.")
+if __name__ == "__main__":
+    main()

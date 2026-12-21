@@ -3,42 +3,120 @@ from pathlib import Path
 import pandas as pd
 
 DATA_FOLDER = Path("data/raw")
-csv_files = sorted(DATA_FOLDER.glob("*.csv"))
+OUTPUT_FOLDER = Path("data/quality_reports")
 
-all_values = []
+COLUMN_NAME = "DEDUCTION_KG"
 
-for file in csv_files:
-    df = pd.read_csv(file, dtype=str)
 
-    values = df["DEDUCTION_KG"].fillna("").str.strip()
+def classify_deduction(raw_value):
+    """
+    Classify deduction values without changing the original value.
+    Numeric values are not assigned a business unit.
+    """
 
-    for value, count in values.value_counts().items():
-        all_values.append({
-            "file_name": file.name,
-            "value": value if value else "[BLANK]",
-            "count": int(count)
-        })
+    if pd.isna(raw_value) or str(raw_value).strip() == "":
+        return "MISSING"
 
-report = pd.DataFrame(all_values)
+    original_value = str(raw_value).strip()
+    normalized = original_value.replace(",", "").strip()
 
-summary = (
-    report.groupby("value", as_index=False)["count"]
-    .sum()
-    .sort_values("count", ascending=False)
-)
+    # Percentage format, for example 1% or 2%.
+    if normalized.endswith("%"):
+        percentage_text = normalized[:-1].strip()
 
-print("\nDEDUCTION_KG VALUE PROFILE")
-print(summary.to_string(index=False))
+        try:
+            percentage = float(percentage_text)
 
-print("\nTOTAL VALUES:",
-      summary["count"].sum())
+            if 0 <= percentage <= 100:
+                return "PERCENTAGE"
 
-output_folder = Path("data/quality_reports")
-output_folder.mkdir(parents=True, exist_ok=True)
+            return "INVALID_PERCENTAGE_RANGE"
 
-summary.to_csv(
-    output_folder / "deduction_value_profile.csv",
-    index=False
-)
+        except ValueError:
+            return "INVALID_PERCENTAGE_FORMAT"
 
-print("\nReport saved successfully.")
+    # Numeric format, for example 0, 20 or 40.
+    try:
+        numeric_value = float(normalized)
+
+        if numeric_value < 0:
+            return "INVALID_NEGATIVE_NUMERIC"
+
+        if numeric_value == 0:
+            return "ZERO_DEDUCTION"
+
+        return "NUMERIC_UNIT_UNCONFIRMED"
+
+    except ValueError:
+        return "INVALID_FORMAT"
+
+
+def main():
+    csv_files = sorted(DATA_FOLDER.glob("*.csv"))
+
+    if not csv_files:
+        print(f"No CSV files found in {DATA_FOLDER}")
+        return
+
+    results = []
+
+    for file in csv_files:
+        print(f"\nProcessing: {file.name}")
+
+        df = pd.read_csv(file, dtype=str)
+
+        if COLUMN_NAME not in df.columns:
+            print(f"WARNING: {COLUMN_NAME} column missing")
+            continue
+
+        # Keep the source value unchanged.
+        original_values = df[COLUMN_NAME]
+
+        for raw_value, count in original_values.value_counts(
+            dropna=False
+        ).items():
+
+            classification = classify_deduction(raw_value)
+
+            if pd.isna(raw_value) or str(raw_value).strip() == "":
+                preserved_value = "[BLANK]"
+            else:
+                preserved_value = str(raw_value).strip()
+
+            results.append({
+                "file_name": file.name,
+                "original_value": preserved_value,
+                "classification": classification,
+                "count": int(count)
+            })
+
+    report = pd.DataFrame(results)
+
+    print("\nDEDUCTION VALUE VALIDATION REPORT")
+    print(report.to_string(index=False))
+
+    print("\nTOTAL COUNTS BY CLASSIFICATION")
+
+    summary = (
+        report.groupby("classification")["count"]
+        .sum()
+        .sort_values(ascending=False)
+    )
+
+    print(summary.to_string())
+
+    total_records = int(report["count"].sum())
+
+    print(f"\nTOTAL RECORDS CHECKED: {total_records}")
+
+    OUTPUT_FOLDER.mkdir(parents=True, exist_ok=True)
+
+    output_file = OUTPUT_FOLDER / "deduction_value_profile.csv"
+
+    report.to_csv(output_file, index=False)
+
+    print(f"\nReport saved: {output_file}")
+
+
+if __name__ == "__main__":
+    main()

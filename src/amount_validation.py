@@ -2,69 +2,111 @@
 from pathlib import Path
 import pandas as pd
 
-data_folder = Path("data/raw")
-csv_files = sorted(data_folder.glob("*.csv"))
+DATA_FOLDER = Path("data/raw")
+OUTPUT_FOLDER = Path("data/quality_reports")
 
-frames = []
+REQUIRED_COLUMNS = ["QTY", "UNIT", "RATE", "AMOUNT"]
 
-for file in csv_files:
-    df = pd.read_csv(file, dtype=str)
 
-    required_columns = ["TXN_NO", "QTY", "UNIT", "RATE", "AMOUNT"]
+def main():
+    csv_files = sorted(DATA_FOLDER.glob("*.csv"))
 
-    missing = [col for col in required_columns if col not in df.columns]
+    if not csv_files:
+        print("No source CSV files found.")
+        return
 
-    if missing:
-        print(f"Skipping {file.name}: missing columns {missing}")
-        continue
+    frames = []
 
-    selected = df[required_columns].copy()
-    selected["SOURCE_FILE"] = file.name
-    frames.append(selected)
+    for file in csv_files:
+        df = pd.read_csv(file, dtype=str)
 
-if not frames:
-    raise ValueError("No CSV files with the required columns were found.")
+        missing = [
+            col for col in REQUIRED_COLUMNS
+            if col not in df.columns
+        ]
 
-all_data = pd.concat(frames, ignore_index=True)
+        if missing:
+            print(f"Skipping {file.name}: missing columns {missing}")
+            continue
 
-for col in ["QTY", "RATE", "AMOUNT"]:
-    all_data[col] = pd.to_numeric(all_data[col], errors="coerce")
+        selected = df[REQUIRED_COLUMNS].copy()
+        selected["SOURCE_FILE"] = file.name
+        frames.append(selected)
 
-all_data["EXPECTED_AMOUNT"] = all_data["QTY"] * all_data["RATE"]
+    if not frames:
+        raise ValueError(
+            "No CSV files with the required columns were found."
+        )
 
-all_data["DIFFERENCE"] = (
-    all_data["AMOUNT"] - all_data["EXPECTED_AMOUNT"]
-)
+    all_data = pd.concat(frames, ignore_index=True)
 
-def classify(row):
-    if pd.isna(row["QTY"]) or pd.isna(row["RATE"]) or pd.isna(row["AMOUNT"]):
-        return "Missing or non-numeric value"
+    for col in ["QTY", "RATE", "AMOUNT"]:
+        all_data[col] = pd.to_numeric(
+            all_data[col], errors="coerce"
+        )
 
-    if abs(row["DIFFERENCE"]) <= 0.01:
-        return "Matches QTY x RATE"
+    # Preliminary diagnostic only.
+    # The actual business formula has not yet been confirmed.
+    all_data["PRELIMINARY_AMOUNT"] = (
+        all_data["QTY"] * all_data["RATE"]
+    )
 
-    return "Amount discrepancy"
+    all_data["DIFFERENCE"] = (
+        all_data["AMOUNT"] - all_data["PRELIMINARY_AMOUNT"]
+    )
 
-all_data["VALIDATION_STATUS"] = all_data.apply(classify, axis=1)
+    def classify(row):
+        if (
+            pd.isna(row["QTY"])
+            or pd.isna(row["RATE"])
+            or pd.isna(row["AMOUNT"])
+        ):
+            return "Missing or non-numeric value"
 
-summary = (
-    all_data.groupby("VALIDATION_STATUS")
-    .size()
-    .reset_index(name="ROW_COUNT")
-)
+        if abs(row["DIFFERENCE"]) <= 0.01:
+            return "Matches preliminary QTY x RATE check"
 
-print("\nAMOUNT VALIDATION SUMMARY")
-print(summary.to_string(index=False))
+        return (
+            "Potential discrepancy - "
+            "business formula unconfirmed"
+        )
 
-print("\nTOTAL ROWS:", len(all_data))
+    all_data["VALIDATION_STATUS"] = all_data.apply(
+        classify, axis=1
+    )
 
-output_folder = Path("data/quality_reports")
-output_folder.mkdir(parents=True, exist_ok=True)
+    summary = (
+        all_data.groupby("VALIDATION_STATUS")
+        .size()
+        .reset_index(name="ROW_COUNT")
+    )
 
-summary.to_csv(
-    output_folder / "amount_validation_summary.csv",
-    index=False
-)
+    print("\nPRELIMINARY AMOUNT VALIDATION SUMMARY")
+    print(summary.to_string(index=False))
 
-print("\nReport saved successfully.")
-print("Note: No source data was modified.")
+    print("\nTOTAL ROWS:", len(all_data))
+
+    print(
+        "\nIMPORTANT: QTY x RATE is used only as a preliminary "
+        "diagnostic check."
+    )
+    print(
+        "Mismatches are potential discrepancies, not confirmed errors."
+    )
+    print(
+        "The actual business amount formula requires client confirmation."
+    )
+    print("No source data was modified.")
+
+    OUTPUT_FOLDER.mkdir(parents=True, exist_ok=True)
+
+    summary.to_csv(
+        OUTPUT_FOLDER / "amount_validation_summary.csv",
+        index=False
+    )
+
+    print("\nSummary report saved successfully.")
+
+
+if __name__ == "__main__":
+    main()
