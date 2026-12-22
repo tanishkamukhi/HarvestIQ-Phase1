@@ -10,3 +10,7 @@ data/quality_reports/
 
 # Local environment
 .env
+
+# Local database
+data/*.duckdb
+data/*.db
