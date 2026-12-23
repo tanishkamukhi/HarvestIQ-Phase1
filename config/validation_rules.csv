@@ -1,0 +1,20 @@
+
+column_name,validation_rule,required,validation_type,notes
+TXN_NO,Must not be empty; check duplicates separately,Yes,not_empty,Duplicate investigation handled separately
+TXN_DATE,Must be a valid date,Yes,date,Multiple date formats are accepted
+TYPE,Must not be empty; classify transaction type,Yes,not_empty,Do not reject unfamiliar values without confirmation
+PARTY_CODE,If present must be text,No,text,May be missing
+PARTY_NAME,If present must be text,No,text,Personal information; never expose in reports or logs
+MOBILE,If present must be text,No,text,Personal information; never expose in reports or logs
+VILLAGE,If present must be text,No,text,May be missing
+VARIETY,If present must be text,No,text,Do not reject unfamiliar varieties
+GRADE,If present must be text,No,text,Do not reject unfamiliar grades
+QTY,Must be numeric when present,No,numeric,Unit checked separately
+UNIT,Must be a recognized quantity unit,Yes,category,Expected values Kg Man Qtl; inspect other values
+RATE,Must be numeric when present,No,numeric,Rate basis interpreted using BRD business rule
+AMOUNT,Must be numeric when present,No,numeric,Do not assume calculation formula without confirmation
+MARKET,If present must be text,No,text,May be missing
+PAY_DATE,Must be a valid date when present,No,date,Missing values are allowed
+REMARKS,If present must be text,No,text,May be missing
+MOISTURE,Must be numeric percentage or documented High value when present,No,moisture,Preserve original value
+DEDUCTION_KG,Classify percentage numeric zero and missing values,No,deduction,Numeric units remain unconfirmed
