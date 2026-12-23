@@ -86,8 +86,9 @@ def main():
                 "files_involved": file_count,
                 "duplicate_scope": duplicate_scope,
                 "reason": (
-                    "Transaction ID appears more than once "
-                    "across input files"
+                    "Transaction ID appears more than once within the same file"
+                    if duplicate_scope == "WITHIN_FILE"
+                    else "Transaction ID appears in multiple input files"
                 )
             })
 
@@ -124,19 +125,26 @@ def main():
 
     summary_report = pd.DataFrame(summary_results)
 
-    print("\nCROSS-FILE DUPLICATE INVESTIGATION")
+    print("\nDUPLICATE INVESTIGATION")
     print(summary_report.to_string(index=False))
 
-    print("\nTOTAL DUPLICATE GROUPS:",
-          summary_report["duplicate_id_groups"].sum())
+    print(
+        "\nTOTAL DUPLICATE GROUPS:",
+        summary_report["duplicate_id_groups"].sum()
+    )
 
-    print("TOTAL ROWS IN DUPLICATE GROUPS:",
-          summary_report["rows_in_duplicate_groups"].sum())
+    print(
+        "TOTAL ROWS IN DUPLICATE GROUPS:",
+        summary_report["rows_in_duplicate_groups"].sum()
+    )
 
-    print("TOTAL EXCESS DUPLICATE ROWS:",
-          summary_report["excess_duplicate_rows"].sum())
+    print(
+        "TOTAL EXCESS DUPLICATE ROWS:",
+        summary_report["excess_duplicate_rows"].sum()
+    )
 
     print("\nDUPLICATE ROW LOCATIONS")
+
     if detail_report.empty:
         print("No duplicate transaction IDs found.")
     else:

@@ -111,6 +111,64 @@ def main():
                 "column_missing": True
             })
 
+        # Classify DEDUCTION_KG without changing original values.
+        column = "DEDUCTION_KG"
+
+        if column in df.columns:
+            values = df[column].astype("string").str.strip()
+
+            missing = values.isna() | values.eq("")
+            present_values = values[~missing]
+
+            percentage = present_values.str.fullmatch(
+                r"\d+(?:\.\d+)?\s*%"
+            )
+
+            numeric_values = pd.to_numeric(
+                present_values,
+                errors="coerce"
+            )
+
+            zero_deduction = (
+                numeric_values.notna() & numeric_values.eq(0)
+            )
+
+            numeric_unit_unconfirmed = (
+                numeric_values.notna() & numeric_values.ne(0)
+            )
+
+            results.append({
+                "file_name": file.name,
+                "column_name": column,
+                "non_blank_values": int((~missing).sum()),
+                "invalid_values": int(
+                    (
+                        ~percentage
+                        & numeric_values.isna()
+                    ).sum()
+                ),
+                "column_missing": False,
+                "percentage_values": int(percentage.sum()),
+                "numeric_unit_unconfirmed": int(
+                    numeric_unit_unconfirmed.sum()
+                ),
+                "zero_deduction": int(zero_deduction.sum()),
+                "missing_values": int(missing.sum())
+            })
+
+        else:
+            results.append({
+                "file_name": file.name,
+                "column_name": column,
+                "non_blank_values": 0,
+                "invalid_values": 0,
+                "column_missing": True,
+                "percentage_values": 0,
+                "numeric_unit_unconfirmed": 0,
+                "zero_deduction": 0,
+                "missing_values": 0
+            })
+
         # Validate dates using the shared mixed-format parser.
         for column in DATE_COLUMNS:
             if column not in df.columns:
@@ -143,6 +201,23 @@ def main():
         report.groupby("column_name")["invalid_values"]
         .sum()
         .to_string()
+    )
+
+    # Show DEDUCTION_KG classification totals separately.
+    deduction_report = report[
+        report["column_name"] == "DEDUCTION_KG"
+    ]
+
+    print("\nDEDUCTION_KG CLASSIFICATION SUMMARY")
+    print(
+        deduction_report[
+            [
+                "percentage_values",
+                "numeric_unit_unconfirmed",
+                "zero_deduction",
+                "missing_values"
+            ]
+        ].sum().to_string()
     )
 
     OUTPUT_FOLDER.mkdir(parents=True, exist_ok=True)
