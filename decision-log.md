@@ -2,7 +2,8 @@
 
 **Project:** Kapas Procurement Analytics  
 **Client:** Saurashtra Cotton Ginning and Pressing Pvt. Ltd.  
-**Version:** 1.0
+**Version:** 1.1
+**Last Updated:** 24 December 2026
 
 ## 1. Confirmed Business Rules
 
@@ -11,18 +12,24 @@
 | 1 | Broker purchases compared with Rajkot APMC | Confirmed |
 | 2 | Broker commission of 1% recorded separately | Confirmed |
 | 3 | Gondal yard purchases compared with Gondal APMC | Confirmed |
-| 4 | Gate purchases compared with Rajkot APMC | Confirmed |
-| 5 | Moisture marked High treated as 12% | Confirmed |
-| 6 | High moisture records must be flagged | Confirmed |
-| 7 | 1% deduction means 1% of weight | Confirmed |
+| 4 | Rajkot gate purchases compared with Rajkot APMC | Confirmed |
+| 5 | Moisture marked High treated as 12% and flagged | Confirmed |
+| 6 | For every full percentage point above 8%, 1% of applicable weight is deducted | Confirmed |
+| 7 | Percentage deductions apply to weight, not price | Confirmed |
+| 8 | Daily purchase average is weighted by purchase quantity | Confirmed – 24 Dec 2026 |
+| 9 | APMC comparison uses a common 12% moisture basis | Confirmed – 24 Dec 2026 |
+| 10 | Daily report delivered as an Excel attachment by email to Hetal Patel and the MD | Confirmed – 24 Dec 2026 |
+| 11 | Daily report generated on working days only | Confirmed – 24 Dec 2026 |
 
 ## 2. Existing Business Rules from BRD
 
 - 1 Man = 20 kg.
-- Rates below 3,000 are treated as per Man.
-- Rates of 3,000 or above are treated as per Quintal.
-- Standard moisture level is 8%.
-- For every full 1% above 8%, 1% of weight is deducted.
+- 1 Quintal = 100 kg.
+- 1 Quintal = 5 Man.
+- Rates below INR 3,000 are treated as per Man.
+- Rates of INR 3,000 or above are treated as per Quintal.
+- Factory standard moisture baseline is 8%.
+- For every full percentage point above 8%, 1% of applicable weight is deducted.
 - Fine is compared with Rajkot maximum price.
 - Medium is compared with Rajkot modal price.
 - Kala is compared with Rajkot minimum price.
@@ -31,83 +38,93 @@
 
 | No. | Issue | Status |
 |---|---|---|
-| 1 | Benchmark for other grades | Pending |
-| 2 | Missing market price handling | Pending |
-| 3 | Meaning of QTY | Pending |
-| 4 | Conflicting duplicate transactions | Pending |
+| 1 | Original published APMC moisture basis | Pending |
+| 2 | Exact formula for normalizing APMC prices to 12% moisture | Pending |
+| 3 | Whether recorded factory quantity already includes moisture deductions | Pending |
+| 4 | Comparable quantity basis for financial impact calculation | Pending |
 | 5 | Official amount calculation | Pending |
-| 6 | Date format interpretation | Pending |
-| 7 | Weekly Rate Sheet format | Pending |
-| 8 | Final report format | Pending |
+| 6 | Meaning and unit of source QTY | Pending |
+| 7 | Conflicting duplicate transaction handling | Pending |
+| 8 | Test-row identification criteria | Pending |
+| 9 | Broker commission calculation base | Pending |
+| 10 | Overlapping broker and yard category mapping priority | Pending |
+| 11 | Gondal grade benchmark selection | Pending |
+| 12 | Cotton variety and grade compatibility | Pending |
+| 13 | Historical Rajkot and Gondal APMC data coverage | Pending |
+| 14 | Daily report effort, final release date and infrastructure dependencies | Pending |
 
-## 4. Proposed Assumptions
+## 4. Market Analysis Decisions and Assumptions
 
-The following assumptions require team review and approval before implementation.
+### 4.1 Factory Moisture Deduction
 
-- Missing market prices will be flagged rather than silently filled.
-- Conflicting duplicate records will be kept aside for investigation.
-- Original transaction dates will be preserved during processing.
+- Factory moisture deduction baseline is 8%.
+- For every full percentage point above 8%, 1% of applicable cotton weight is deducted.
+- Moisture recorded as "High" is interpreted as 12% and flagged.
+- The factory deduction rule must remain separate from the APMC market comparison basis.
+- Existing deductions must be checked to prevent double deduction.
+
+### 4.2 APMC Moisture Comparison
+
+- Client confirmed a common 12% moisture comparison basis on 24 December 2026.
+- Original published APMC moisture basis must be verified.
+- The exact normalization formula to 12% remains pending confirmation.
+- The factory's 8% deduction formula must not automatically be applied to APMC prices.
+- No unverified moisture-normalized market price will be presented as a confirmed comparable benchmark.
+
+### 4.3 Daily Morning Comparison Sheet
+
+Following client clarification received on 24 December 2026:
+
+| Requirement | Confirmed Decision |
+|---|---|
+| Factory average | Weighted by purchase quantity |
+| Market comparison | Common 12% moisture basis |
+| Delivery format | Excel attachment |
+| Recipients | Hetal Patel and MD |
+| Delivery schedule | Working days only |
+| Target delivery time | 9:00 AM |
+
+The preliminary implementation estimate is 5–7 person-days, subject to technical and business-rule verification.
+
+The estimate, final scope and release date are not yet approved.
+
+### 4.4 Pending Daily Report Dependencies
+
+- Confirm the original published APMC moisture basis.
+- Confirm the normalization formula to 12%.
+- Verify availability of previous working day's Rajkot APMC benchmark.
+- Confirm email delivery and scheduling infrastructure.
+- Validate the factory purchase data and weighted-average calculation.
+- Confirm how missing or delayed market data will be communicated.
+
+Missing market prices will be flagged rather than silently replaced with assumed values.
+
+## 5. Proposed Assumptions Requiring Validation
+
+- Conflicting duplicate transactions will be retained for investigation until approved handling criteria are available.
+- Original transaction dates and values will be preserved.
 - Other grade mappings will remain pending until approved.
-- Amount discrepancies will be reported for investigation.
+- Amount discrepancies will be reported for investigation, not automatically treated as errors.
+- No financial impact calculation will be finalized until the comparable price and quantity methodology is confirmed.
 
-### 4.1 Market Analysis Decisions Pending Confirmation
+## 6. Data Sources
 
-Updated: 19 December 2026
+- Client purchase files: December 2025 – November 2026.
+- AGMARKNET public market prices.
+- CEDA Agri Market Data for historical reference, subject to verification.
 
-The following items have been identified during
-the design revision following client feedback
-received on 18 December 2026.
+## 7. Project Documentation and Approval
 
-| Decision Required | Proposed Approach | Status |
-|---|---|---|
-| APMC moisture basis | Verify whether published market prices represent the standard 8% moisture basis | Pending |
-| Effective purchase price | Use cotton purchase amount excluding broker commission divided by applicable adjusted quantity | Pending |
-| Source quantity interpretation | Confirm the meaning and unit of QTY before conversion | Pending |
-| Broker commission calculation base | Confirm the applicable amount for calculating the 1% commission | Pending |
-| Overlapping broker and yard categories | Confirm market mapping priority | Pending |
-| Gondal grade benchmark selection | Confirm applicable minimum, maximum or modal price | Pending |
-| Cotton variety compatibility | Confirm suitable factory grade and APMC variety mappings | Pending |
-| Missing market prices | Flag unmatched records without silently substituting prices | Pending |
-| Historical market coverage | Verify Rajkot and Gondal data availability for the complete reporting period | Pending |
-
-### 4.2 Existing BRD and Client-Confirmed Rules
-
-- Standard moisture level is 8%, as defined in the BRD.
-- Moisture recorded as "High" is treated as 12%
-  and the affected record must be flagged.
-- For every full percentage point above 8% moisture,
-  deduct 1% of the applicable weight.
-- Percentage deductions apply to weight, not price.
-- Broker purchases are included in market comparisons.
-- The 1% broker commission is reported separately.
-- Gondal yard purchases use Gondal APMC prices.
-- Rajkot gate purchases use Rajkot APMC prices.
-- Every original purchase row must be accounted for
-  in the reconciliation.
-
-No pending assumption will be treated as an
-approved business rule.
-
-Full market data collection and development beyond
-the first data slice remain paused until written
-client approval is received.
+All confirmed decisions, assumptions, pending clarifications and revisions will be maintained in this file.
 
 Related documentation:
 
-- [Design Document](design.md)
-- [Market Data Sources](market-data-sources.md)
+- Design Document (`design.md`)
+- Market Data Sources (`market-data-sources.md`)
 
-## 5. Data Sources
+**Design Approval Status:** Changes Requested – Pending Client Approval.
 
-- Client purchase files: December 2025 – November 2026.
-- Agmarknet public market prices.
-- CEDA Agri Market Data for historical reference.
+**Important:** No unconfirmed assumption will be treated as an approved client rule. Full market data integration beyond the first data slice remains paused until written client approval is received.
 
-## 6. Project Documentation
-
-All business decisions, assumptions and changes will be maintained in this file.
-
-**Important:** No unconfirmed assumption will be treated as an approved client rule.
-
-**Project:** HarvestIQ Phase 1  
+**Project:** HarvestIQ Phase 1 – Kapas Procurement Analytics
 **Team:** LogicVeda Technologies

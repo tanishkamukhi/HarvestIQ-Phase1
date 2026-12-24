@@ -233,15 +233,20 @@ grade, market mapping and applicable business rules.
 
 #### Standard Moisture Basis
 
-The BRD defines 8% as the standard moisture level
-for cotton purchase analysis.
+The BRD defines 8% as the factory moisture deduction
+baseline for cotton purchase analysis.
 
-Rajkot and Gondal purchase comparisons must use
-a consistent moisture basis.
+The client confirmed on 24 December 2026 that Rajkot
+and Gondal APMC market comparisons must use a
+common 12% moisture basis.
+
+The exact normalization methodology for converting
+published APMC prices to the common 12% basis
+remains pending confirmation.
 
 #### Confirmed Moisture Rules
 
-- Standard moisture level is 8%.
+- Factory standard moisture deduction baseline is 8%.
 - For every full percentage point above 8%,
   deduct 1% of the applicable weight.
 - Moisture recorded as "High" must be treated as 12%.
@@ -295,28 +300,44 @@ an actual factory transaction.
 #### Common-Basis Price Comparison
 
 Factory purchase rates will be standardized to
-INR per Quintal and evaluated using the 8% standard
-moisture basis.
+INR per Quintal.
+
+The factory moisture deduction baseline is 8%.
+For every full percentage point above 8%, 1% of
+the applicable cotton weight is deducted.
+
+APMC market prices will be compared on a common
+12% moisture basis, as confirmed by the client
+on 24 December 2026.
+
+The original published APMC moisture basis and
+the exact normalization formula to 12% remain
+pending confirmation.
+
+The factory's 8% moisture deduction formula must
+not automatically be applied to published APMC prices.
 
 The proposed effective purchase price calculation is:
 
 Effective Purchase Price per Quintal =
 Cotton Purchase Amount excluding Broker Commission /
-Adjusted Quantity in Quintals
+Applicable Comparable Quantity in Quintals
 
-This calculation requires confirmation of the official
-amount calculation and applicable quantity basis.
-
-The moisture basis of published APMC prices must
-also be verified. AGMARKNET prices must not be
-automatically assumed to represent 8% moisture.
+The existing factory quantity deduction treatment
+and comparable quantity basis must be confirmed
+before implementation to prevent double deduction.
 
 Where market moisture information is unavailable,
 the comparison must be flagged as having an
 unverified moisture basis.
 
-Unconfirmed calculation assumptions must be recorded
-in decision-log.md before implementation.
+No final financial impact calculation will be
+reported until the normalization and quantity
+methodology are confirmed in writing.
+
+The original factory purchase quantity and any
+deductions already applied must be verified before
+calculating the comparable quantity.
 
 ### 8.6 Broker Commission Treatment
 

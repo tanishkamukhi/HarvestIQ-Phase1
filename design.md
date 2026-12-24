@@ -161,7 +161,7 @@ feedback received on 18 December 2026.
 - The 1% broker commission will be reported separately
   from the cotton purchase price.
 - All price comparisons will use consistent units.
-- The standard moisture basis is 8%.
+- The factory moisture deduction baseline is 8%. The client confirmed on 24 December 2026 that APMC market comparisons will use a common 12% moisture basis. The normalization methodology remains pending confirmation.
 - Moisture recorded as "High" will be interpreted
   as 12%, and the affected records will be flagged.
 - For every full percentage point above 8% moisture,
@@ -170,7 +170,7 @@ feedback received on 18 December 2026.
 - Missing market prices and unmatched purchase
   records will be flagged and retained for reconciliation.
 
-### 9.3 Common Moisture Basis
+### 9.3 Factory Deduction and APMC Comparison Basis
 
 The expected weight deduction will be calculated as:
 
@@ -179,6 +179,22 @@ max(0, floor(Moisture Percentage - 8))
 
 Adjusted Weight =
 Applicable Weight * (1 - Expected Deduction (%) / 100)
+
+The factory moisture deduction rule and APMC market comparison basis are separate business rules.
+
+**Factory deduction rule:**
+- Baseline moisture: 8%.
+- For every full percentage point above 8%, 1% of the applicable cotton weight is deducted.
+- Moisture recorded as "High" is interpreted as 12% and flagged.
+- Example: For 1,000 kg at 12% moisture, the proposed deduction is 4% (40 kg), resulting in 960 kg adjusted weight. This example assumes the deduction has not already been applied to the recorded quantity.
+
+**APMC comparison rule:**
+- Market prices will be compared on a common 12% moisture basis.
+- The original published APMC moisture basis and the formula for normalization to 12% are pending confirmation.
+- The factory's 8% deduction formula must not be automatically applied to published APMC prices.
+- The existing factory quantity deduction treatment and comparable quantity basis must be confirmed to prevent double deduction.
+
+No final financial impact calculation will be treated as approved until these assumptions are confirmed in writing.
 
 The proposed effective purchase price will use the
 cotton purchase amount excluding broker commission
@@ -222,19 +238,33 @@ The following measures will be calculated:
 - Broker commission.
 - Margins and payment delays where supported by available data.
 
-Proposed comparison formulas:
+### Proposed Comparison Methodology
+
+The following measures are proposed, subject to confirmation of the pending business rules:
+
+- Price difference between comparable factory purchase price and APMC benchmark.
+- Premium or discount percentage.
+- Estimated financial impact of paying above or below market price.
+
+The proposed formulas are:
 
 Price Difference = Comparable Purchase Price - Market Benchmark Price
 
-Premium Percentage = (Price Difference / Market Benchmark Price) * 100
+Premium Percentage = (Price Difference / Market Benchmark Price) × 100
 
-Financial Impact =
-Price Difference per Quintal * Comparable Quantity in Quintals
+Financial Impact = Price Difference per Quintal × Comparable Quantity in Quintals
 
-Equivalent calculations may use INR per Man
-(20 kg), provided the quantity uses the same unit.
+Equivalent calculations may use INR per Man (20 kg), provided the price and quantity use the same unit.
 
-Positive financial impact represents additional purchase cost.
+Positive price difference indicates that the factory purchase price is above the applicable market benchmark.
+
+**Pending confirmation:**
+- Final factory purchase price calculation.
+- APMC price normalization to the common 12% moisture basis.
+- Treatment of existing factory weight deductions.
+- Comparable quantity and financial impact calculation basis.
+
+No final financial impact result will be reported until these assumptions receive written client approval.
 
 Final moisture adjustment, grade mapping and quantity basis must follow the BRD and documented decisions.
 
@@ -309,30 +339,22 @@ Forecasting is outside the scope of Phase 1.
 - Client approval date: Pending
 - Approval evidence: Pending
 
-### Revision Summary - 19 December 2026
+### Revision Summary – 24 December 2026
 
-The market data documentation has been revised
-to address the client's feedback regarding:
+The design documentation has been updated to incorporate the proposed revisions regarding:
 
-- Rajkot and Gondal APMC benchmark mapping.
-- Common 8% moisture basis methodology.
-- Treatment of "High" moisture as 12% with flagging.
-- Percentage-based weight deductions.
-- Separate reporting of the 1% broker commission.
-- Price and quantity standardization.
-- Market data validation and risk mitigation.
+- Separation of the factory's 8% moisture deduction rule from the APMC market comparison basis.
+- Client-confirmed common 12% moisture basis for APMC market comparison, with normalization methodology pending confirmation.
+- Treatment of "High" moisture as 12%, with affected records flagged.
+- An example of factory weight deduction calculation.
+- Pending confirmation of the original published APMC moisture basis and normalization formula.
+- Pending confirmation of existing factory deductions and comparable quantity basis.
+- Keeping financial impact calculations provisional until written client approval.
+- Maintaining the distinction between confirmed business rules and pending assumptions.
 
-The actual database schema, row reconciliation counts
-and remaining validation results require team
-confirmation before the consolidated submission.
+**Approval Status:** Changes Requested – Pending Client Approval.
 
-The published APMC moisture basis and unresolved
-calculation assumptions require further confirmation.
-
-Development beyond the first data slice remains
-paused until written client approval is received.
-
-
+Full market data integration beyond the first data slice remains paused until written client approval is received.
 ## 17. Conclusion
 
 HarvestIQ Phase 1 will establish a reliable and validated data foundation for cotton purchase analysis. The system will help the client understand purchase price differences against applicable APMC market benchmarks and quantify their financial impact.

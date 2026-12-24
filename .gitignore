@@ -14,3 +14,5 @@ data/quality_reports/
 # Local database
 data/*.duckdb
 data/*.db
+# Generated reports
+reports/
