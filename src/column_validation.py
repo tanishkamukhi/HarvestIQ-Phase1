@@ -41,6 +41,7 @@ def validate_column(df, rule):
     present = values[~blank]
 
     invalid_count = 0
+    review_required = False
     reason = "Validation passed"
 
     # Required fields must not be empty
@@ -75,6 +76,7 @@ def validate_column(df, rule):
         unfamiliar = ~present.str.lower().isin(known_units)
 
         if unfamiliar.any():
+            review_required = True
             reason = (
                 f"{int(unfamiliar.sum())} unfamiliar UNIT values "
                 "need business review"
@@ -93,14 +95,43 @@ def validate_column(df, rule):
 
     # Deduction validation
     elif validation_type == "deduction":
-        percentage = present.str.fullmatch(
-            r"\d+(?:\.\d+)?\s*%"
+        normalized = (
+            present.str.replace(",", "", regex=False).str.strip()
         )
 
-        numeric = pd.to_numeric(present, errors="coerce")
+        # Identify percentage values
+        percentage_mask = normalized.str.fullmatch(
+            r"-?\d+(?:\.\d+)?\s*%"
+        )
+
+        percentage_values = pd.to_numeric(
+            normalized.str.replace("%", "", regex=False).str.strip(),
+            errors="coerce"
+        )
+
+        # Accept percentages from 0% to 100%, inclusive
+        valid_percentage = (
+            percentage_mask
+            & percentage_values.between(0, 100)
+        )
+
+        # Validate numeric values separately
+        numeric_values = pd.to_numeric(
+            normalized.where(~percentage_mask),
+            errors="coerce"
+        )
+
+        invalid_percentage = (
+            percentage_mask & ~valid_percentage
+        )
+
+        invalid_numeric = (
+            ~percentage_mask
+            & (numeric_values.isna() | numeric_values.lt(0))
+        )
 
         invalid_count = int(
-            (~percentage & numeric.isna()).sum()
+            (invalid_percentage | invalid_numeric).sum()
         )
 
     else:
@@ -122,6 +153,8 @@ def validate_column(df, rule):
 
     if (required and blank_count > 0) or invalid_count > 0:
         status = "FAIL"
+    elif review_required:
+        status = "REVIEW"
 
     return {
         "column_name": column,
@@ -174,7 +207,7 @@ def main():
     output_file = REPORT_DIR / "column_validation_report.csv"
     report.to_csv(output_file, index=False)
 
-    # Stop pipeline if any validation check fails
+    # Stop pipeline only if checks FAIL
     failed_checks = report[report["status"] == "FAIL"]
 
     if not failed_checks.empty:

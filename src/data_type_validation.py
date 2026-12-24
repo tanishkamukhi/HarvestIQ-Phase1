@@ -34,6 +34,78 @@ def parse_mixed_dates(values):
     return blank_mask, parsed
 
 
+def classify_deduction_values(values):
+    """
+    Classify DEDUCTION_KG values without changing source values.
+
+    Percentages from 0% to 100% are valid.
+    Negative values and percentages above 100% are invalid.
+    Positive numeric values have unconfirmed units.
+    """
+
+    normalized = (
+        values.astype("string")
+        .str.strip()
+        .str.replace(",", "", regex=False)
+    )
+
+    missing = normalized.isna() | normalized.eq("")
+    present = normalized[~missing]
+
+    percentage_mask = present.str.fullmatch(
+        r"-?\d+(?:\.\d+)?\s*%"
+    )
+
+    percentage_values = pd.to_numeric(
+        present.str.replace("%", "", regex=False).str.strip(),
+        errors="coerce"
+    )
+
+    valid_percentage = (
+        percentage_mask
+        & percentage_values.between(0, 100)
+    )
+
+    invalid_percentage = (
+        percentage_mask & ~valid_percentage
+    )
+
+    numeric_values = pd.to_numeric(
+        present.where(~percentage_mask),
+        errors="coerce"
+    )
+
+    invalid_numeric = (
+        ~percentage_mask
+        & (numeric_values.isna() | numeric_values.lt(0))
+    )
+
+    zero_deduction = (
+        ~percentage_mask
+        & numeric_values.notna()
+        & numeric_values.eq(0)
+    )
+
+    numeric_unit_unconfirmed = (
+        ~percentage_mask
+        & numeric_values.notna()
+        & numeric_values.gt(0)
+    )
+
+    return {
+        "non_blank_values": int(len(present)),
+        "invalid_values": int(
+            (invalid_percentage | invalid_numeric).sum()
+        ),
+        "percentage_values": int(valid_percentage.sum()),
+        "numeric_unit_unconfirmed": int(
+            numeric_unit_unconfirmed.sum()
+        ),
+        "zero_deduction": int(zero_deduction.sum()),
+        "missing_values": int(missing.sum())
+    }
+
+
 def main():
     csv_files = sorted(DATA_FOLDER.glob("*.csv"))
 
@@ -115,45 +187,15 @@ def main():
         column = "DEDUCTION_KG"
 
         if column in df.columns:
-            values = df[column].astype("string").str.strip()
-
-            missing = values.isna() | values.eq("")
-            present_values = values[~missing]
-
-            percentage = present_values.str.fullmatch(
-                r"\d+(?:\.\d+)?\s*%"
-            )
-
-            numeric_values = pd.to_numeric(
-                present_values,
-                errors="coerce"
-            )
-
-            zero_deduction = (
-                numeric_values.notna() & numeric_values.eq(0)
-            )
-
-            numeric_unit_unconfirmed = (
-                numeric_values.notna() & numeric_values.ne(0)
+            deduction_summary = classify_deduction_values(
+                df[column]
             )
 
             results.append({
                 "file_name": file.name,
                 "column_name": column,
-                "non_blank_values": int((~missing).sum()),
-                "invalid_values": int(
-                    (
-                        ~percentage
-                        & numeric_values.isna()
-                    ).sum()
-                ),
                 "column_missing": False,
-                "percentage_values": int(percentage.sum()),
-                "numeric_unit_unconfirmed": int(
-                    numeric_unit_unconfirmed.sum()
-                ),
-                "zero_deduction": int(zero_deduction.sum()),
-                "missing_values": int(missing.sum())
+                **deduction_summary
             })
 
         else:

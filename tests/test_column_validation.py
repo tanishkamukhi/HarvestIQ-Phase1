@@ -1,3 +1,4 @@
+
 import unittest
 import pandas as pd
 
@@ -98,7 +99,8 @@ class TestColumnValidation(unittest.TestCase):
         result = self.check(
             ["Kg", "Unknown"], "UNIT", "category"
         )
-        self.assertEqual(result["status"], "PASS")
+        self.assertEqual(result["status"], "REVIEW")
+        self.assertEqual(result["invalid_values"], 0)
         self.assertIn("business review", result["reason"])
 
 

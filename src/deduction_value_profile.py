@@ -11,31 +11,40 @@ COLUMN_NAME = "DEDUCTION_KG"
 def classify_deduction(raw_value):
     """
     Classify deduction values without changing the original value.
-    Numeric values are not assigned a business unit.
+
+    Percentages from 0% to 100% are valid.
+    Negative values and percentages above 100% are invalid.
+    Positive numeric values retain unconfirmed units.
     """
 
     if pd.isna(raw_value) or str(raw_value).strip() == "":
         return "MISSING"
 
+    # Preserve the original source value.
     original_value = str(raw_value).strip()
+
+    # Normalize only for validation.
     normalized = original_value.replace(",", "").strip()
 
-    # Percentage format, for example 1% or 2%.
+    # Percentage validation.
     if normalized.endswith("%"):
         percentage_text = normalized[:-1].strip()
 
         try:
             percentage = float(percentage_text)
 
-            if 0 <= percentage <= 100:
-                return "PERCENTAGE"
+            if percentage < 0:
+                return "INVALID_NEGATIVE_PERCENTAGE"
 
-            return "INVALID_PERCENTAGE_RANGE"
+            if percentage > 100:
+                return "INVALID_PERCENTAGE_RANGE"
+
+            return "PERCENTAGE"
 
         except ValueError:
             return "INVALID_PERCENTAGE_FORMAT"
 
-    # Numeric format, for example 0, 20 or 40.
+    # Numeric validation.
     try:
         numeric_value = float(normalized)
 
@@ -69,7 +78,7 @@ def main():
             print(f"WARNING: {COLUMN_NAME} column missing")
             continue
 
-        # Keep the source value unchanged.
+        # Keep source values unchanged.
         original_values = df[COLUMN_NAME]
 
         for raw_value, count in original_values.value_counts(

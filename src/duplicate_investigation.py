@@ -42,7 +42,6 @@ def main():
 
             all_rows.append({
                 "file_name": file.name,
-                # CSV row number includes the header row.
                 "source_row_number": int(index) + 2,
                 "transaction_id": transaction_id
             })
@@ -53,27 +52,18 @@ def main():
 
     combined = pd.DataFrame(all_rows)
 
-    # Count each transaction ID across every input file.
-    id_counts = combined["transaction_id"].value_counts()
-
-    duplicate_ids = id_counts[id_counts > 1].index
-
-    duplicate_rows = combined[
-        combined["transaction_id"].isin(duplicate_ids)
-    ].copy()
-
     detail_results = []
 
-    for transaction_id, group in duplicate_rows.groupby(
-        "transaction_id"
-    ):
-        occurrence_count = len(group)
-        file_count = group["file_name"].nunique()
+    # Scope 1: Detect duplicates independently within each file.
+    within_groups = combined.groupby(
+        ["file_name", "transaction_id"]
+    )
 
-        if file_count > 1:
-            duplicate_scope = "CROSS_FILE"
-        else:
-            duplicate_scope = "WITHIN_FILE"
+    for (file_name, transaction_id), group in within_groups:
+        occurrence_count = len(group)
+
+        if occurrence_count <= 1:
+            continue
 
         safe_id = hash_transaction_id(transaction_id)
 
@@ -83,18 +73,55 @@ def main():
                 "file_name": row["file_name"],
                 "source_row_number": row["source_row_number"],
                 "occurrences": occurrence_count,
-                "files_involved": file_count,
-                "duplicate_scope": duplicate_scope,
+                "files_involved": 1,
+                "duplicate_scope": "WITHIN_FILE",
                 "reason": (
-                    "Transaction ID appears more than once within the same file"
-                    if duplicate_scope == "WITHIN_FILE"
-                    else "Transaction ID appears in multiple input files"
+                    "Transaction ID appears more than once "
+                    "within the same file"
                 )
             })
 
-    detail_report = pd.DataFrame(detail_results)
+    # Scope 2: Detect IDs appearing in multiple files.
+    cross_groups = combined.groupby("transaction_id")
 
-    # Summarise duplicate groups.
+    for transaction_id, group in cross_groups:
+        file_count = group["file_name"].nunique()
+
+        if file_count <= 1:
+            continue
+
+        safe_id = hash_transaction_id(transaction_id)
+        occurrence_count = len(group)
+
+        for _, row in group.iterrows():
+            detail_results.append({
+                "transaction_id_hash": safe_id,
+                "file_name": row["file_name"],
+                "source_row_number": row["source_row_number"],
+                "occurrences": occurrence_count,
+                "files_involved": file_count,
+                "duplicate_scope": "CROSS_FILE",
+                "reason": (
+                    "Transaction ID appears in multiple input files"
+                )
+            })
+
+    detail_columns = [
+        "transaction_id_hash",
+        "file_name",
+        "source_row_number",
+        "occurrences",
+        "files_involved",
+        "duplicate_scope",
+        "reason"
+    ]
+
+    detail_report = pd.DataFrame(
+        detail_results,
+        columns=detail_columns
+    )
+
+    # Summarise each duplicate scope independently.
     summary_results = []
 
     for scope in ["WITHIN_FILE", "CROSS_FILE"]:
@@ -106,14 +133,32 @@ def main():
             groups = 0
             rows = 0
             excess = 0
-        else:
-            grouped = scope_rows.groupby("transaction_id_hash")
+
+        elif scope == "WITHIN_FILE":
+            grouped = scope_rows.groupby(
+                ["file_name", "transaction_id_hash"]
+            )
 
             groups = len(grouped)
             rows = len(scope_rows)
 
             excess = int(
-                (grouped["transaction_id_hash"].count() - 1).sum()
+                (grouped.size() - 1).sum()
+            )
+
+        else:
+            grouped = scope_rows.groupby(
+                "transaction_id_hash"
+            )
+
+            groups = len(grouped)
+            rows = len(scope_rows)
+
+            excess = int(
+                (
+                    grouped.size()
+                    - grouped["file_name"].nunique()
+                ).sum()
             )
 
         summary_results.append({

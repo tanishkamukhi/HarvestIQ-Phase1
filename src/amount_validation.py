@@ -8,6 +8,20 @@ OUTPUT_FOLDER = Path("data/quality_reports")
 REQUIRED_COLUMNS = ["QTY", "UNIT", "RATE", "AMOUNT"]
 
 
+def normalize_numeric(values):
+    """
+    Normalize numeric text for validation without changing source values.
+    Handles comma-separated numbers and surrounding whitespace.
+    """
+    normalized = (
+        values.astype("string")
+        .str.strip()
+        .str.replace(",", "", regex=False)
+    )
+
+    return pd.to_numeric(normalized, errors="coerce")
+
+
 def main():
     csv_files = sorted(DATA_FOLDER.glob("*.csv"))
 
@@ -40,26 +54,28 @@ def main():
 
     all_data = pd.concat(frames, ignore_index=True)
 
+    # Preserve original source values and create separate numeric copies.
     for col in ["QTY", "RATE", "AMOUNT"]:
-        all_data[col] = pd.to_numeric(
-            all_data[col], errors="coerce"
+        all_data[f"{col}_NUMERIC"] = normalize_numeric(
+            all_data[col]
         )
 
     # Preliminary diagnostic only.
     # The actual business formula has not yet been confirmed.
     all_data["PRELIMINARY_AMOUNT"] = (
-        all_data["QTY"] * all_data["RATE"]
+        all_data["QTY_NUMERIC"] * all_data["RATE_NUMERIC"]
     )
 
     all_data["DIFFERENCE"] = (
-        all_data["AMOUNT"] - all_data["PRELIMINARY_AMOUNT"]
+        all_data["AMOUNT_NUMERIC"]
+        - all_data["PRELIMINARY_AMOUNT"]
     )
 
     def classify(row):
         if (
-            pd.isna(row["QTY"])
-            or pd.isna(row["RATE"])
-            or pd.isna(row["AMOUNT"])
+            pd.isna(row["QTY_NUMERIC"])
+            or pd.isna(row["RATE_NUMERIC"])
+            or pd.isna(row["AMOUNT_NUMERIC"])
         ):
             return "Missing or non-numeric value"
 
@@ -96,6 +112,7 @@ def main():
     print(
         "The actual business amount formula requires client confirmation."
     )
+    print("Original source values are preserved.")
     print("No source data was modified.")
 
     OUTPUT_FOLDER.mkdir(parents=True, exist_ok=True)
