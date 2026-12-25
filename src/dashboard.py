@@ -135,8 +135,42 @@ unique_transactions = (
     if "TXN_NO" in df.columns
     else 0
 )
+# Standardize quantity into kilograms
+UNIT_CONVERSIONS = {
+    "kg": 1,
+    "man": 20,
+    "qtl": 100
+}
 
+if {"QTY", "UNIT"}.issubset(df.columns):
 
+    quantity_numeric = pd.to_numeric(
+        df["QTY"].astype("string").str.replace(",", "", regex=False),
+        errors="coerce"
+    )
+
+    unit_normalized = (
+        df["UNIT"]
+        .astype("string")
+        .str.strip()
+        .str.casefold()
+    )
+
+    conversion_factor = unit_normalized.map(UNIT_CONVERSIONS)
+
+    df["QTY_KG"] = quantity_numeric * conversion_factor
+
+    total_quantity_kg = df["QTY_KG"].sum(min_count=1)
+
+    unrecognized_units = (
+        unit_normalized.notna()
+        & ~unit_normalized.isin(UNIT_CONVERSIONS)
+    ).sum()
+
+else:
+    df["QTY_KG"] = pd.NA
+    total_quantity_kg = 0
+    unrecognized_units = 0
 # --------------------------------------------------
 # 1. OVERVIEW
 # --------------------------------------------------
@@ -145,11 +179,30 @@ if page == "Overview":
 
     st.header("📊 Business Overview")
 
-    col1, col2, col3 = st.columns(3)
+    col1, col2, col3, col4 = st.columns(4)
 
     col1.metric("Total Records", f"{total_records:,}")
-    col2.metric("Unique Transaction IDs", f"{unique_transactions:,}")
-    col3.metric("Total Purchase Amount", f"₹{total_amount:,.2f}")
+
+    col2.metric(
+    "Unique Transaction IDs",
+    f"{unique_transactions:,}"
+    )
+
+    col3.metric(
+    "Total Quantity (Kg)*",
+    f"{total_quantity_kg:,.0f}"
+    )
+
+    col4.metric(
+    "Total Purchase Amount",
+    f"₹{total_amount:,.2f}"
+    )
+
+    st.caption(
+    f"Quantity is provisionally standardized using BRD conversion "
+    f"factors. Unrecognized unit records: {unrecognized_units}. "
+    "Business confirmation is pending."
+)
 
     st.divider()
 
@@ -283,6 +336,116 @@ elif page == "Data Quality":
             "Repeated transaction IDs require investigation. "
             "They are not automatically classified as errors or deleted."
         )
+        st.divider()
+
+
+        st.subheader("Quantity Review")
+
+        if "QTY_KG" in df.columns:
+
+            quantity_review = df[
+                df["QTY_KG"] == 50000
+            ].copy()
+
+            col1, col2 = st.columns(2)
+
+            col1.metric(
+                "Records with 50,000 Kg",
+                f"{len(quantity_review):,}"
+            )
+
+            unique_ids = (
+                quantity_review["TXN_NO"].nunique()
+                if "TXN_NO" in quantity_review.columns
+                else 0
+            )
+
+            col2.metric(
+                "Unique Transaction IDs",
+                f"{unique_ids:,}"
+            )
+
+            review_columns = [
+                col for col in
+                ["TXN_NO", "TXN_DATE", "QTY", "UNIT", "QTY_KG"]
+                if col in quantity_review.columns
+            ]
+
+            st.dataframe(
+                quantity_review[review_columns],
+                use_container_width=True,
+                hide_index=True
+            )
+
+            st.warning(
+                "These records are flagged for review only. "
+                "They are not automatically treated as errors or deleted."
+            )
+
+        else:
+            st.info("Standardized quantity data is not available.")
+
+    st.divider()
+
+    st.subheader("📋 Row Reconciliation")
+
+    reconciliation_file = (
+        ROOT_DIR / "reports" / "load_reconciliation_log.csv"
+    )
+
+    if reconciliation_file.exists():
+
+        reconciliation = pd.read_csv(reconciliation_file)
+
+        total_source_rows = reconciliation["original_rows"].sum()
+        total_loaded_rows = reconciliation["loaded_rows"].sum()
+        total_difference = reconciliation["difference"].sum()
+
+        all_pass = (
+            (reconciliation["status"] == "PASS").all()
+            and total_difference == 0
+        )
+
+        col1, col2, col3 = st.columns(3)
+
+        col1.metric(
+            "Source Rows",
+            f"{total_source_rows:,}"
+        )
+
+        col2.metric(
+            "Loaded Rows",
+            f"{total_loaded_rows:,}"
+        )
+
+        col3.metric(
+            "Row Count Difference",
+            f"{total_difference:,}"
+        )
+
+        if all_pass:
+            st.success(
+                "PASS: All monthly files have matching source "
+                "and loaded row counts."
+            )
+        else:
+            st.warning(
+                "REVIEW: One or more files have reconciliation differences."
+            )
+
+        st.dataframe(
+            reconciliation,
+            use_container_width=True,
+            hide_index=True
+        )
+
+        st.caption(
+            "This confirms file-level row-count reconciliation only. "
+            "It does not independently verify individual row identities."
+        )
+
+    else:
+        st.warning("Reconciliation log file not found.")
 
     st.subheader("Source File Information")
 
@@ -316,6 +479,85 @@ elif page == "Market Analysis":
     else:
 
         market_data = df.copy()
+                # Market and Variety Filters
+        st.subheader("Filter Market Data")
+        if "TXN_DATE" in market_data.columns:
+
+
+            valid_dates = market_data["TXN_DATE"].dropna()
+
+            if not valid_dates.empty:
+
+                date_range = st.date_input(
+                    "Select Transaction Date Range",
+                    value=(
+                        valid_dates.min().date(),
+                        valid_dates.max().date()
+                    ),
+                    min_value=valid_dates.min().date(),
+                    max_value=valid_dates.max().date()
+                )
+
+                if len(date_range) == 2:
+                    start_date, end_date = date_range
+
+                    market_data = market_data[
+                        market_data["TXN_DATE"].dt.date.between(
+                            start_date,
+                            end_date
+                        )
+                    ]
+
+        filter_col1, filter_col2 = st.columns(2)
+
+        if "MARKET" in market_data.columns:
+            market_options = sorted(
+                market_data["MARKET"]
+                .dropna()
+                .astype(str)
+                .str.strip()
+                .loc[lambda x: x != ""]
+                .unique()
+                .tolist()
+            )
+
+            selected_markets = filter_col1.multiselect(
+                "Select Market",
+                market_options,
+                default=market_options
+            )
+
+            market_data = market_data[
+                market_data["MARKET"]
+                .astype("string")
+                .str.strip()
+                .isin(selected_markets)
+            ]
+
+        if "VARIETY" in market_data.columns:
+            variety_options = sorted(
+                market_data["VARIETY"]
+                .dropna()
+                .astype(str)
+                .unique()
+                .tolist()
+            )
+
+            selected_varieties = filter_col2.multiselect(
+                "Select Cotton Variety",
+                variety_options,
+                default=variety_options
+            )
+
+            market_data = market_data[
+                market_data["VARIETY"]
+                .astype(str)
+                .isin(selected_varieties)
+            ]
+
+        st.caption(
+            f"Showing {len(market_data):,} filtered records."
+        )
 
         market_data["MARKET"] = (
             market_data["MARKET"]
@@ -362,9 +604,15 @@ elif page == "Market Analysis":
 
                 rate_summary = (
                     market_data.dropna(subset=["RATE"])
-                    .groupby(["MARKET", "UNIT"])["RATE"]
-                    .mean()
+                    .groupby(["MARKET", "UNIT"])
+                    .agg(
+                        Average_Rate=("RATE", "mean"),
+                        Minimum_Rate=("RATE", "min"),
+                        Maximum_Rate=("RATE", "max"),
+                        Transactions=("RATE", "count")
+                    )
                     .reset_index()
+                    .round(2)
                 )
 
                 st.dataframe(
@@ -374,9 +622,12 @@ elif page == "Market Analysis":
                 )
 
                 st.caption(
-                    "Rates are separated by unit. Their price basis "
-                    "has not yet been confirmed with the client."
+                    "APMC market comparisons will use a common 12% moisture basis. "
+                    "The normalization formula and source price basis are pending confirmation. "
+                    "Rates shown above are recorded rates, not yet normalized for comparison."
                 )
+
+
 
             st.info(
                 "This section describes recorded purchase data. "
