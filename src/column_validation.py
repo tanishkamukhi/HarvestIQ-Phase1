@@ -134,6 +134,20 @@ def validate_column(df, rule):
             (invalid_percentage | invalid_numeric).sum()
         )
 
+        # Positive numeric values need business confirmation
+        numeric_unit_unconfirmed = (
+            ~percentage_mask
+            & numeric_values.notna()
+            & numeric_values.gt(0)
+        )
+
+        if numeric_unit_unconfirmed.any():
+            review_required = True
+            reason = (
+                f"{int(numeric_unit_unconfirmed.sum())} positive "
+                "numeric values have unconfirmed units"
+            )
+
     else:
         invalid_count = len(present)
         reason = "Unknown validation rule"

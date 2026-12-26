@@ -15,6 +15,20 @@ EXPECTED_COLUMNS = [
 DATE_COLUMNS = ["TXN_DATE", "PAY_DATE"]
 
 
+def normalize_numeric(values):
+    """
+    Normalize numeric text for validation without changing source values.
+    Handles comma-separated numbers and surrounding whitespace.
+    """
+    normalized = (
+        values.astype("string")
+        .str.strip()
+        .str.replace(",", "", regex=False)
+    )
+
+    return pd.to_numeric(normalized, errors="coerce")
+
+
 def parse_mixed_dates(values):
     """Parse mixed date formats without changing the source values."""
     return pd.to_datetime(
@@ -119,19 +133,26 @@ def main():
         column in combined.columns
         for column in required_amount_columns
     ):
-        qty = pd.to_numeric(combined["QTY"], errors="coerce")
-        rate = pd.to_numeric(combined["RATE"], errors="coerce")
-        amount = pd.to_numeric(combined["AMOUNT"], errors="coerce")
+        # Use the same normalization logic as amount_validation.py.
+        # Original source columns remain unchanged.
+        qty = normalize_numeric(combined["QTY"])
+        rate = normalize_numeric(combined["RATE"])
+        amount = normalize_numeric(combined["AMOUNT"])
 
-        valid_amount_rows = qty.notna() & rate.notna() & amount.notna()
+        valid_amount_rows = (
+            qty.notna()
+            & rate.notna()
+            & amount.notna()
+        )
 
         expected_amount = qty * rate
 
         matches = valid_amount_rows & (
-            (amount - expected_amount).abs() < 0.01
+            (amount - expected_amount).abs() <= 0.01
         )
 
         amount_matches = int(matches.sum())
+
         potential_amount_discrepancies = int(
             (valid_amount_rows & ~matches).sum()
         )
@@ -177,6 +198,8 @@ def main():
     print(f"Total original records: {total_records}")
     print("No source records were modified or deleted.")
     print("Loaded, corrected and rejected counts remain pending.")
+    print("Amount validation uses comma and whitespace normalization.")
+    print("QTY x RATE remains a preliminary check only.")
     print(f"\nReport saved successfully: {output_file}")
 
 

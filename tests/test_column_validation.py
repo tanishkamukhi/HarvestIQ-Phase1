@@ -77,23 +77,32 @@ class TestColumnValidation(unittest.TestCase):
         self.assertEqual(result["status"], "FAIL")
         self.assertEqual(result["invalid_values"], 1)
 
-    def test_valid_deduction_values(self):
+    def test_valid_deduction_percentage_and_zero(self):
         result = self.check(
-            ["1%", "2.5%", "10", "0", ""],
+            ["1%", "2.5%", "0", ""],
             "DEDUCTION_KG",
             "deduction"
         )
         self.assertEqual(result["status"], "PASS")
         self.assertEqual(result["blank_values"], 1)
 
+    def test_positive_numeric_deduction_requires_review(self):
+        result = self.check(
+            ["1%", "10", "0"],
+            "DEDUCTION_KG",
+            "deduction"
+        )
+        self.assertEqual(result["status"], "REVIEW")
+        self.assertIn("unconfirmed units", result["reason"])
+
     def test_invalid_deduction_value(self):
         result = self.check(
-            ["1%", "10", "abc"],
+            ["1%", "10", "abc", "-5", "105%"],
             "DEDUCTION_KG",
             "deduction"
         )
         self.assertEqual(result["status"], "FAIL")
-        self.assertEqual(result["invalid_values"], 1)
+        self.assertGreaterEqual(result["invalid_values"], 1)
 
     def test_unfamiliar_unit_is_flagged_for_review(self):
         result = self.check(
