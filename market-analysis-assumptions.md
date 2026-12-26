@@ -67,12 +67,24 @@ This interim approach remains subject to client approval.
 
 ### 3.3 High Moisture Records
 
-- Treat moisture recorded as "High" as 12%.
-- Flag the affected record.
-- Preserve the original moisture value.
+- Preserve the original moisture value exactly as recorded
+  in the source data.
+- For records marked "High", store 12% as the interpreted
+  moisture value in a separate field.
+- Flag records where the original moisture value is "High".
+- Do not overwrite the original source moisture value.
+- Maintain traceability between the original moisture value,
+  interpreted moisture value and applicable interpretation flag.
 - Do not assume that an APMC rate is already on a
   12% moisture basis because a purchase record is
   marked as High.
+
+The interpreted 12% value applies to the purchase record
+and does not establish the moisture basis of published
+APMC market rates.
+
+Final clean-table field names and data types must be
+coordinated with the data-validation and clean-table team.
 
 ### 3.4 Factory Moisture Deduction
 
@@ -102,6 +114,7 @@ be used as the APMC price normalization formula.
 No market moisture normalization calculations
 will be implemented until the methodology is approved.
 
+
 ## 4. Broker Purchase Treatment
 
 Broker purchases must be included in the same
@@ -113,26 +126,87 @@ The 1% broker commission:
 - Must not form part of the cotton purchase price
   used in the market-price comparison.
 - Must be displayed separately from the purchase price.
+- Must not be added to or deducted from the cotton
+  purchase price used for market comparison.
 
 Rajkot APMC is the confirmed benchmark for broker
 purchases, subject to resolution of overlapping
 broker and yard classifications.
 
-The commission calculation base and treatment of
-overlapping purchase categories remain pending.
+The commission calculation base remains pending
+client confirmation.
+
+No broker commission amount or commission-related
+financial impact will be calculated until the
+calculation base and methodology are confirmed
+and approved.
+
+Records belonging to overlapping purchase categories
+must be flagged for manual classification until
+the applicable mapping priority is confirmed.
+
+Original purchase classification and source values
+must remain unchanged.
+
+
 
 ## 5. APMC Market Mapping
+
+The following market benchmark mappings are confirmed,
+subject to resolution of overlapping purchase categories.
 
 | Purchase Category | Applicable Benchmark | Status |
 |---|---|---|
 | Rajkot gate purchases | Rajkot APMC | Confirmed |
 | Gondal yard purchases | Gondal APMC | Confirmed |
 | Broker purchases | Rajkot APMC | Confirmed, with overlap priority pending |
-| Overlapping broker and yard categories | Mapping priority to be confirmed | Pending |
-| Unclassified purchases | Flag for review | Proposed |
+| Overlapping purchase categories | Manual classification required | Mapping priority pending |
+| Unclassified purchases | Flag for manual review | Proposed |
+
+### 5.1 Overlapping Purchase Categories
+
+A purchase record may satisfy more than one
+purchase-category condition.
+
+For example, a broker purchase may also be classified
+as a Gondal yard purchase.
+
+Until the applicable mapping priority is confirmed:
+
+- Flag overlapping categories for manual classification.
+- Preserve the original purchase classification.
+- Do not automatically prioritize broker, gate or yard
+  classifications over one another.
+- Do not assign conflicting market benchmarks.
+- Do not calculate market-price differences for records
+  with unresolved benchmark mappings.
+- Retain affected records in reconciliation counts.
+
+The final classification priority must be confirmed
+before automated market mapping is implemented.
+
+### 5.2 Market Mapping Exceptions
+
+Market mapping exceptions must be identified separately
+from source-data loading or validation failures.
+
+Examples include:
+
+- Overlapping purchase categories.
+- Missing or unclassified purchase categories.
+- Unconfirmed grade or variety mappings.
+- Missing applicable market prices.
+- Unresolved benchmark selection.
+
+Affected purchase records must remain traceable
+to their original source records.
 
 Market benchmarks must not be substituted silently
 when the applicable market data is unavailable.
+
+No purchase record may be silently excluded from
+reconciliation because of a market mapping exception.
+
 
 ## 6. Market Grade and Variety Mapping
 
@@ -194,6 +268,36 @@ unverified.
 Market-rate unit conversion must be distinguished
 from moisture normalization.
 
+
+### 8.1 Market Data Traceability Requirements
+
+Each retrieved market-price observation should retain
+the following source information wherever available:
+
+- Source name and source reference.
+- Market or APMC name.
+- Market transaction or reporting date.
+- Cotton variety.
+- Published grade or quality description.
+- Original published market rate.
+- Original rate unit, such as INR per Quintal.
+- Published minimum, modal and maximum rates, where available.
+- Source retrieval date.
+- Original published moisture basis, if explicitly provided.
+
+The original published market rate and unit must be
+preserved separately from any converted analytical value.
+
+Missing source metadata must be flagged rather than
+silently inferred.
+
+The source moisture basis must remain marked as
+unverified unless supported by an authoritative source.
+
+Final field names and data types must be coordinated
+with the data-loading and clean-table teams.
+
+
 For example:
 
 - 1 Quintal = 100 kg.
@@ -218,43 +322,119 @@ moisture basis.
 | Historical market coverage | Verify before claiming complete coverage | Pending |
 | Financial impact methodology | Do not claim verified moisture-adjusted financial impact | Pending |
 
+
 ## 10. Reconciliation and Team Dependencies
 
 Every original purchase row must remain accounted
-for, including records with missing market prices
-or unresolved market mappings.
+for throughout the loading, validation and market
+analysis process.
 
-File-wise reconciliation must show:
+### 10.1 File-Level Reconciliation
+
+File-wise reconciliation must record:
 
 - Source filename.
 - Source row count.
 - Loaded row count.
-- Difference.
+- Rejected or quarantined row count, where applicable.
+- Unaccounted row count.
+- Reconciliation difference.
 
-Verified reconciliation counts will be consolidated
-into the Design Document and Decision Log by the
-project coordination team.
+File-level reconciliation must establish that
+all source rows are accounted for.
+
+### 10.2 Record-Level Reconciliation
+
+Individual purchase records must remain traceable
+to their original source records.
+
+Record-level reconciliation should distinguish:
+
+- Successfully loaded records.
+- Records with validation failures.
+- Records with missing market prices.
+- Records with unresolved market mappings.
+- Records with overlapping purchase categories.
+- Records with unconfirmed grade or variety mappings.
+- Records requiring manual investigation.
+
+Records must not be silently dropped because
+of validation failures or unresolved market mappings.
+
+### 10.3 Reconciliation Exceptions
+
+Reconciliation exceptions must be documented
+separately from market mapping exceptions.
+
+Any discrepancy between source and loaded row counts
+must be investigated and explained.
+
+Records retained for manual investigation must
+remain included in the reconciliation totals.
+
+No reconciliation figures will be presented as
+verified until supported by actual execution results.
+
+### 10.4 Team Dependencies
+
+The following activities require coordination:
+
+- Data-loading and clean-table schema confirmation.
+- Validation and invalid-record handling.
+- Market mapping and exception classification.
+- Quantity standardization integration.
+- Farmer identifier pseudonymization integration.
+- Privacy verification of analytical outputs.
+
+Verified reconciliation results will be consolidated
+into the revised Design Document and Decision Log
+by the project coordination team.
 
 This document does not independently verify
-file-wise reconciliation or production integration.
+file-wise reconciliation, record-level reconciliation
+or production integration.
+
+
 
 ## 11. Scope and Approval Restrictions
 
-The current work is documentation and methodology
-review within the first-slice scope.
+The current work is limited to documentation,
+methodology review and first-slice planning.
 
-The revised design remains subject to client approval.
+The revised design and proposed methodology remain
+subject to team review and client approval.
 
 The following activities must not proceed without
-the applicable approvals:
+the applicable written approvals:
 
 - Implementation of market moisture normalization.
-- Adoption of unconfirmed grade mappings.
-- Unverified moisture-adjusted financial calculations.
-- Development beyond the first data slice.
+- Selection of an unconfirmed 12% moisture conversion formula.
+- Calculation or reporting of moisture-adjusted
+  financial impact.
+- Calculation of broker commission amounts before
+  confirmation of the applicable calculation base.
+- Adoption of unconfirmed Gondal grade or variety mappings.
+- Automatic resolution of overlapping purchase categories
+  before classification priority is confirmed.
+- Substitution of missing market prices or unapproved
+  market benchmarks.
+- Development beyond the approved first data slice.
 
-No proposed assumption is presented as an
-approved client decision.
+Recorded-rate comparisons, if approved for the first
+slice, must be clearly labelled as recorded-rate
+comparisons and must not be presented as verified
+12% moisture-normalized comparisons.
+
+Original source values must remain preserved and
+traceable throughout future processing.
+
+No proposed assumption in this document should
+be interpreted as an approved client business rule.
+
+Further implementation must follow the revised
+Design Document, Decision Log and written client
+approval.
+
 
 ## 12. References
 
