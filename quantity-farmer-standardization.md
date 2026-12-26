@@ -321,7 +321,7 @@ pseudonymization regression tests were introduced.
 
 ### Observed Result
 
-    Ran 55 tests in 0.016s
+    Ran 59 tests in 0.045s
 
     OK
 
@@ -503,7 +503,7 @@ Following PR #7 review, farmer pseudonymization
 was improved to support Pandas missing-value handling
 and incremental preservation of existing farmer codes.
 
-All 55 automated synthetic tests passed successfully.
+All 59 automated synthetic tests passed successfully.
 
 The updated implementation is ready for team re-review.
 
