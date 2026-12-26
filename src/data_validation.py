@@ -1,6 +1,7 @@
 
 from pathlib import Path
 import pandas as pd
+from column_validation import main as run_column_validation
 
 # Project directory
 PROJECT_DIR = Path(__file__).resolve().parent.parent
@@ -98,4 +99,5 @@ def validate_files():
 
 
 if __name__ == "__main__":
+    run_column_validation()
     validate_files()
