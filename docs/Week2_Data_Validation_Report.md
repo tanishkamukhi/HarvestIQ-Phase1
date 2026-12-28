@@ -1,11 +1,11 @@
-﻿# HarvestIQ Phase 1 – Week 2 Data Validation Report
+# HarvestIQ Phase 1 â€“ Week 2 Data Validation Report
 
-**Reporting Period:** 19–25 December 2026
+**Reporting Period:** 19â€“25 December 2026
 **Role:** Data Validation
 **Repository:** https://github.com/tanishkamukhi/HarvestIQ-Phase1
 **Branch:** `ansa-data-quality-validation`
-**Latest pushed commit:** `f3364b5` – Address data validation review feedback
-**Report status:** Updated with latest local test and pipeline results
+**Code review fixes commit:** `6caffea` â€“ Address PR review feedback on data validation
+**Report status:** Updated with verified test results, pipeline execution and latest pushed code
 
 ---
 
@@ -44,7 +44,7 @@ The following validation improvements and review-related corrections have been i
 5. Mixed date formats are handled during flagged-value inspection.
 6. Positive numeric DEDUCTION_KG values with unconfirmed units are now flagged for REVIEW in column-level validation.
 
-The latest local changes have been tested. They have not yet been committed and pushed as of this report update.
+The review corrections described above were committed and pushed to the existing PR #5 branch in commit `6caffea`.
 
 ## 4. DEDUCTION_KG Validation
 
@@ -55,9 +55,9 @@ The validation distinguishes the following cases:
 | Percentage between 0% and 100% | Valid percentage |
 | Percentage above 100% | Invalid percentage range |
 | Negative percentage | Invalid negative percentage |
-| Zero numeric value | Zero deduction – PASS |
+| Zero numeric value | Zero deduction â€“ PASS |
 | Negative numeric value | Invalid negative numeric |
-| Positive numeric value | Unit unconfirmed – REVIEW |
+| Positive numeric value | Unit unconfirmed â€“ REVIEW |
 | Invalid text | Invalid format |
 
 Positive numeric values are not assigned an assumed unit. They remain flagged for business confirmation.
@@ -87,7 +87,7 @@ Numeric normalization was implemented for quantity, rate and amount values.
 
 The original source columns are preserved, and separate normalized numeric values are used for validation.
 
-### Preliminary QTY × RATE comparison
+### Preliminary QTY Ã— RATE comparison
 
 | Result | Rows |
 |---|---:|
@@ -95,7 +95,7 @@ The original source columns are preserved, and separate normalized numeric value
 | Potential discrepancies | 3,623 |
 | Total rows | 4,235 |
 
-**Important:** The QTY × RATE calculation is preliminary. The official business formula has not been confirmed. Potential discrepancies must not be treated as confirmed financial errors.
+**Important:** The QTY Ã— RATE calculation is preliminary. The official business formula has not been confirmed. Potential discrepancies must not be treated as confirmed financial errors.
 
 ## 7. Mixed Date Validation
 
@@ -198,7 +198,7 @@ Until official test-row identification criteria are received, suspicious records
 ## 12. Assumptions and Risks
 
 1. Positive numeric deduction values remain unit-unconfirmed and are flagged for REVIEW.
-2. The QTY × RATE comparison is preliminary until the business formula is approved.
+2. The QTY Ã— RATE comparison is preliminary until the business formula is approved.
 3. The day-first date interpretation requires confirmation.
 4. Quantity standardization requires confirmation of business interpretation for QTY and UNIT combinations.
 5. The factory's 8% moisture deduction must remain separate from the APMC common 12% moisture normalization requirement.
@@ -211,21 +211,16 @@ The following branch contains the Data Validation implementation:
 
 **Branch:** `ansa-data-quality-validation`
 
-**Latest pushed commit:** `f3364b5` – Address data validation review feedback
+**Code review fixes commit:** `6caffea` â€“ Address PR review feedback on data validation
 
 The previously pushed changes include updates to:
 
-- `src/amount_validation.py`
+- `docs/Week2_Data_Validation_Report.md`
 - `src/column_validation.py`
-- `src/data_type_validation.py`
-- `src/deduction_value_profile.py`
-- `src/duplicate_investigation.py`
-- `src/inspect_flagged_values.py`
+- `src/consolidated_validation_summary.py`
 - `tests/test_column_validation.py`
 
-The latest local changes include the positive numeric DEDUCTION_KG REVIEW classification and updated automated tests.
-
-The latest local test and pipeline results have been verified, but these changes still need to be committed and pushed to the existing branch and PR #5.
+Commit `6caffea` includes the latest review corrections in the report, validation modules and automated tests. The code review fixes are pushed to the existing PR #5 branch. This report update is being prepared for a separate commit.
 
 ## 14. Overall Week 2 Status
 
@@ -249,10 +244,8 @@ The latest local test and pipeline results have been verified, but these changes
 - R4 test-row identification criteria.
 - Quantity and UNIT interpretation.
 - PARTY_CODE consistency and anonymization confirmation.
-- Consolidated amount validation consistency review.
 - Broader automated test coverage.
 - Final integration documentation.
-- Commit and push of the latest local review fixes.
 
 ### Conclusion
 
@@ -262,4 +255,4 @@ The pipeline reported 204 PASS checks, 12 REVIEW checks and zero FAIL checks. Th
 
 Original purchase data remains preserved throughout the investigation.
 
-Final completion of the full validation workflow depends on outstanding schema, business-rule, data interpretation and pipeline-integration confirmations. The latest local changes must also be committed and pushed to the existing PR before they can be reviewed on GitHub.
+Final completion of the full validation workflow depends on outstanding schema, business-rule, data interpretation and pipeline-integration confirmations. The latest review corrections are pushed to the existing PR #5 branch in commit `6caffea` and are ready for final review.
