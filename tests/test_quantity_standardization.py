@@ -75,6 +75,94 @@ class TestQuantityStandardization(unittest.TestCase):
         with self.assertRaises(ValueError):
             convert_quantity_to_kg(float("inf"), "Kg")
 
+    def test_quintal_conversion_overflow(self):
+        with self.assertRaisesRegex(
+            ValueError, "Converted quantity must be finite"
+        ):
+            convert_quantity_to_kg(1e308, "Qtl")
+
+    def test_man_conversion_overflow(self):
+        with self.assertRaisesRegex(
+            ValueError, "Converted quantity must be finite"
+        ):
+            convert_quantity_to_kg(1e308, "Man")
+
+    def test_large_finite_quantity(self):
+        self.assertEqual(
+            convert_quantity_to_kg(1e308, "Kg"),
+            1e308
+        )
+    def test_comma_formatted_quantity(self):
+        self.assertEqual(
+            convert_quantity_to_kg("1,000", "Kg"),
+            1000
+        )
+
+    def test_comma_formatted_decimal(self):
+        self.assertEqual(
+            convert_quantity_to_kg("1,250.50", "Man"),
+            25010
+        )
+
+    def test_western_number_grouping(self):
+        self.assertEqual(
+            convert_quantity_to_kg("1,000,000", "Kg"),
+            1000000
+        )
+
+    def test_indian_number_grouping(self):
+        self.assertEqual(
+            convert_quantity_to_kg("1,00,000", "Kg"),
+            100000
+        )
+
+    def test_indian_grouping_with_decimal(self):
+        self.assertEqual(
+            convert_quantity_to_kg("12,34,567.50", "Kg"),
+            1234567.50
+        )
+
+    def test_comma_formatted_quintal(self):
+        self.assertEqual(
+            convert_quantity_to_kg("1,000", "Qtl"),
+            100000
+        )
+
+    def test_comma_quantity_with_whitespace(self):
+        self.assertEqual(
+            convert_quantity_to_kg(" 1,000 ", "Kg"),
+            1000
+        )
+
+    def test_malformed_comma_grouping(self):
+        with self.assertRaisesRegex(
+            ValueError, "Invalid comma-formatted quantity"
+        ):
+            convert_quantity_to_kg("1,2,3", "Kg")
+
+    def test_repeated_commas(self):
+        with self.assertRaisesRegex(
+            ValueError, "Invalid comma-formatted quantity"
+        ):
+            convert_quantity_to_kg("1,,000", "Kg")
+
+    def test_invalid_comma_group_size(self):
+        with self.assertRaisesRegex(
+            ValueError, "Invalid comma-formatted quantity"
+        ):
+            convert_quantity_to_kg("100,00", "Kg")
+
+    def test_negative_comma_quantity(self):
+        with self.assertRaisesRegex(
+            ValueError, "Quantity must be positive"
+        ):
+            convert_quantity_to_kg("-1,000", "Kg")
+
+    def test_comma_in_decimal_part(self):
+        with self.assertRaisesRegex(
+            ValueError, "Invalid comma-formatted quantity"
+        ):
+            convert_quantity_to_kg("1,000.5,0", "Kg")
 
 if __name__ == "__main__":
     unittest.main()

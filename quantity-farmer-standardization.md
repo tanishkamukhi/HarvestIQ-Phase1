@@ -8,15 +8,18 @@
 
 **Original Date:** 24 December 2026
 
-**Last Updated:** 25 December 2026
+**Last Updated:** 28 December 2026
 
 **Branch:** task/quantity-farmer-standardization
 
 **Pull Request:** #7
 
-**Status:** Preliminary implementation and review-related
-improvements completed. All 59 synthetic automated tests
-passed. Team re-review and production integration pending.
+**Status:** Preliminary implementation and additional
+PR #7 review corrections completed locally. All 74
+synthetic automated tests passed. Team re-review,
+numeric preprocessing coordination, actual client-data
+verification, persistent mapping storage and production
+integration remain pending.
 
 ---
 
@@ -79,6 +82,56 @@ during future pipeline integration.
 The proposed source columns are QTY and UNIT.
 Their actual interpretation and applicability across
 all monthly files require confirmation.
+
+### 3.1 Post-Conversion Overflow Protection
+
+The quantity standardization module validates that
+the input quantity is finite and positive.
+
+An additional finite-value check is performed after
+multiplication by the applicable conversion factor.
+
+This prevents extremely large finite input quantities
+from producing infinite standardized quantities.
+
+Overflowing conversions raise a ValueError instead
+of returning an invalid standardized quantity.
+
+Synthetic regression tests cover overflow during
+Man and Qtl conversions and preservation of large
+finite quantities when the result remains finite.
+
+### 3.2 Numeric Preprocessing
+
+Numeric strings are normalized by removing surrounding
+whitespace before conversion.
+
+The module supports correctly formatted international
+and Indian comma-separated numeric strings.
+
+| Synthetic Input | Expected Result in kg |
+|---|---:|
+| 1,000 Kg | 1000 |
+| 1,250.50 Man | 25010 |
+| 1,000 Qtl | 100000 |
+| 1,000,000 Kg | 1000000 |
+| 1,00,000 Kg | 100000 |
+| 12,34,567.50 Kg | 1234567.50 |
+
+Comma placement is validated before commas are removed.
+
+Malformed numeric strings such as 1,2,3, 1,,000,
+100,00 and 1,000.5,0 are rejected.
+
+Missing, non-numeric, non-finite, zero and negative
+quantities remain subject to input validation.
+
+Original source values are not modified.
+
+The stricter comma-validation approach is a proposed
+implementation safeguard and requires coordination
+with the data-validation team before production use.
+
 
 ### Important Distinction
 
@@ -261,15 +314,93 @@ Prohibited columns currently include:
 - VILLAGE
 - REMARKS
 
-Known sensitive value checks return a count without
-printing the detected values.
+### 5.1 Exact-Name Column Check Limitations
 
-These checks are preliminary safeguards and do not
-guarantee detection of every possible sensitive value,
-alternative column name or indirect identifier.
+Column names are normalized by removing surrounding
+whitespace and converting them to uppercase.
+
+The check then compares each normalized column name
+against the predefined prohibited-column list.
+
+This approach detects known prohibited column names
+but does not automatically identify:
+
+- Alternative column names or aliases.
+- Renamed or misspelled sensitive columns.
+- Sensitive information stored in permitted columns.
+- Nested fields or indirect personal identifiers.
+
+A zero-violation result does not guarantee that an
+output is free from personal information.
+
+The prohibited-column list must be reviewed against
+the approved clean-table schema before integration.
+
+### 5.2 Substring-Based Sensitive Value Detection
+
+The sensitive-value check uses case-insensitive
+substring matching against supplied text.
+
+It returns the number of distinct matching normalized
+sensitive values without printing those values.
+
+The check depends on the completeness and accuracy
+of the supplied sensitive-value list.
+
+Known limitations include:
+
+- Unknown sensitive values may remain undetected.
+- Reformatted, encoded or modified values may be missed.
+- Short sensitive values may match unrelated text,
+  producing false positives.
+- Indirect identifiers and contextual personal
+  information may not be detected.
+
+A zero-match result is not proof that an output
+contains no personal information.
+
+Sensitive-value lists must be handled securely and
+must not be committed to the public repository.
+
+### 5.3 Farmer Identifier Format Validation
+
+The check_farmer_id function performs a format-only
+check using the regular expression F[0-9]{3,}.
+
+For example, F001 and F1000 satisfy the format check.
+
+However, this check does not establish:
+
+- Whether the identifier exists in the approved mapping.
+- Whether it belongs to the correct farmer.
+- Whether the identifier is unique within the mapping.
+- Whether it follows the canonical identifier rules
+  enforced by the farmer mapping module.
+
+For example, F000 and F0001 can pass the current
+format-only check but are not valid canonical
+identifiers under the mapping-generation rules.
+
+An identifier such as F999 may satisfy the format
+check even when it has not been assigned to any farmer.
+
+Production integration must separately verify farmer
+identifier membership against the approved mapping.
+
+### 5.4 Production Privacy Verification
+
+These checks are preliminary safeguards rather than
+a comprehensive personal information detection system.
+
+The current implementation does not establish
+complete anonymization or production privacy compliance.
 
 Actual database tables, analytical outputs, dashboards,
 repository files and logs require separate verification.
+
+Persistent farmer mapping storage, mapping membership
+verification and end-to-end privacy validation remain
+pending team approval and production integration.
 
 ---
 
@@ -279,18 +410,28 @@ All tests were executed using synthetic data.
 
 The original implementation passed 40 automated tests.
 
-Following PR #7 review, 19 additional farmer
-pseudonymization regression tests were introduced.
+Following the initial PR #7 review, 19 additional
+farmer pseudonymization regression tests were introduced.
+
+Following the additional PR #7 review on 28 December
+2026, 15 quantity standardization regression tests
+were introduced:
+
+- 3 post-conversion overflow and finite-value tests.
+- 12 numeric preprocessing regression tests.
+
+The combined automated test suite now contains
+74 synthetic tests.
 
 ### Updated Test Results
 
 
 | Test Suite | Tests | Passed | Failed |
 |---|---:|---:|---:|
-| Quantity standardization | 14 | 14 | 0 |
+| Quantity standardization | 29 | 29 | 0 |
 | Farmer pseudonymization | 29 | 29 | 0 |
 | Privacy checks | 16 | 16 | 0 |
-| Total | 59 | 59 | 0 |
+| Total | 74 | 74 | 0 |
 
 
 ### Additional Regression Test Coverage
@@ -314,6 +455,17 @@ pseudonymization regression tests were introduced.
 - Pandas pd.NA as an existing mapping key.
 - Noncanonical existing farmer identifier formats.
 - Farmer identifier generation beyond F999.
+- Post-conversion overflow during Man conversion.
+- Post-conversion overflow during Qtl conversion.
+- Preservation of large finite quantities.
+- International comma-separated numeric strings.
+- Indian comma-separated numeric strings.
+- Comma-formatted decimal quantities.
+- Comma-formatted quantities with surrounding whitespace.
+- Malformed comma placement and repeated commas.
+- Invalid comma group sizes.
+- Negative comma-formatted quantities.
+- Invalid commas within decimal portions.
 
 ### Combined Test Command
 
@@ -321,7 +473,7 @@ pseudonymization regression tests were introduced.
 
 ### Observed Result
 
-    Ran 59 tests in 0.045s
+    Ran 74 tests in 0.058s
 
     OK
 
@@ -400,13 +552,33 @@ Findings:
   unconfirmed purchase rate basis.
 - Reviewed validation reports use summary-level reporting.
 
-Ansa's numeric validation removes commas before numeric
-conversion. The current quantity utility rejects
-comma-formatted numeric strings.
+The numeric preprocessing compatibility review was
+updated on 28 December 2026 using the latest inspected
+revision of origin/ansa-data-quality-validation (b746c44).
 
-A consistent numeric preprocessing rule must be agreed
-before production integration to avoid incorrect conversion
-of malformed numeric values.
+Ansa's numeric validation removes surrounding whitespace
+and commas before numeric conversion.
+
+The updated quantity standardization module supports
+correctly formatted international and Indian
+comma-separated numeric strings.
+
+Unlike the reviewed validation implementation, the
+quantity utility validates comma placement before
+removing commas.
+
+This additional safeguard prevents malformed numeric
+strings from being silently converted into incorrect
+quantities.
+
+Compatibility has improved for correctly formatted
+comma-separated quantities. However, the two modules
+may classify malformed comma-separated values differently.
+
+A common numeric preprocessing policy must be agreed
+with the data-validation team before production integration.
+
+No teammate source files were modified.
 
 #### Loading and Reconciliation Compatibility
 
@@ -429,11 +601,17 @@ schema require confirmation.
 
 #### Remaining Technical Limitations
 
-- Numeric preprocessing rules require coordination.
-- Extremely large finite quantities may overflow during
-  multiplication and require an additional safeguard.
+- A common numeric preprocessing policy requires team
+  coordination, particularly for malformed comma placement.
+- Post-conversion overflow protection has been implemented
+  and verified using synthetic regression tests.
 - Secure persistent farmer mapping storage is not implemented.
+- Farmer ID membership verification against an approved
+  persistent mapping remains pending.
 - PARTY_CODE consistency across monthly files is unverified.
+- Actual QTY and UNIT interpretation requires confirmation.
+- Final clean-table schema and integration interfaces
+  require team approval.
 - Actual client-data and end-to-end integration tests
   remain pending.
 
@@ -459,7 +637,12 @@ The following are not yet verified:
 - Quantity and identifier interpretation across all
   12 monthly purchase files.
 - Production farmer identifier consistency.
-- Secure persistent mapping storage.
+- Secure persistent mapping storage and approved
+  mapping ownership, access controls and update procedures.
+- Farmer identifier membership verification against
+  the approved persistent mapping.
+- Shared numeric preprocessing policy across the
+  quantity standardization and validation modules.
 - End-to-end loading and validation module compatibility.
 - DuckDB and Parquet integration.
 - End-to-end dashboard privacy.
@@ -475,6 +658,8 @@ remains subject to team coordination and client approval.
 
 ## 9. PR #7 Review Response Summary
 
+### 9.1 Initial Review
+
 | Review Point | Current Status |
 |---|---|
 | Farmer identifier stability | Incremental mapping implemented and synthetically tested |
@@ -484,8 +669,25 @@ remains subject to team coordination and client approval.
 | Actual quantity verification | Pending authorized verification |
 | Loading and validation compatibility | Preliminary source-code review completed; end-to-end integration pending |
 
-The implementation improvements address the identified
-missing-value and incremental mapping limitations.
+### 9.2 Additional Review - 28 December 2026
+
+| Review Point | Current Status |
+|---|---|
+| Post-conversion finite-value check | Implemented and tested |
+| Substring-based sensitive-value detection limitations | Documented in Section 5.2 |
+| Exact-name column check limitations | Documented in Section 5.1 |
+| Farmer ID format versus mapping membership | Documented in Section 5.3 |
+| Numeric preprocessing compatibility | Comma-formatted quantities supported and tested; shared policy pending |
+| Persistent mapping storage | Not implemented; team approval pending |
+| End-to-end pipeline integration | Pending approved schema and integration approach |
+
+All 74 synthetic automated tests passed successfully.
+
+The additional review corrections have been completed
+locally and are ready for team re-review.
+
+The current implementation does not establish successful
+production integration or complete privacy compliance.
 
 Remaining production dependencies require coordination
 with the data-loading, validation and project
@@ -503,10 +705,25 @@ Following PR #7 review, farmer pseudonymization
 was improved to support Pandas missing-value handling
 and incremental preservation of existing farmer codes.
 
-All 59 automated synthetic tests passed successfully.
+Additional review corrections completed on
+28 December 2026 include:
+
+- Post-conversion overflow protection.
+- Support for correctly formatted comma-separated quantities.
+- Rejection of malformed comma-separated quantities.
+- Documentation of privacy-check limitations.
+- Clarification of farmer ID format validation limitations.
+- Documentation of pending production dependencies.
+
+All 74 automated synthetic tests passed successfully,
+with no failures or errors.
 
 The updated implementation is ready for team re-review.
 
-Actual client-data verification, approved persistent
-mapping storage and production pipeline integration
-remain pending.
+Actual client-data verification, shared numeric
+preprocessing policy, approved persistent mapping
+storage, farmer mapping membership verification and
+end-to-end production pipeline integration remain pending.
+
+Production integration must not proceed until the
+required team approvals and dependencies are resolved.
