@@ -1,11 +1,11 @@
-# HarvestIQ Phase 1 â€“ Week 2 Data Validation Report
+# HarvestIQ Phase 1 – Week 2 Data Validation Report
 
-**Reporting Period:** 19â€“25 December 2026
+**Reporting Period:** 19–25 December 2026
 **Role:** Data Validation
 **Repository:** https://github.com/tanishkamukhi/HarvestIQ-Phase1
 **Branch:** `ansa-data-quality-validation`
-**Code review fixes commit:** `6caffea` â€“ Address PR review feedback on data validation
-**Report status:** Updated with verified test results, pipeline execution and latest pushed code
+**Code review fixes commit:** `b746c44` – Address PR review feedback on data validation
+**Report status:** Updated with verified test results, pipeline execution and additional local corrections for PR #5 review
 
 ---
 
@@ -44,7 +44,7 @@ The following validation improvements and review-related corrections have been i
 5. Mixed date formats are handled during flagged-value inspection.
 6. Positive numeric DEDUCTION_KG values with unconfirmed units are now flagged for REVIEW in column-level validation.
 
-The review corrections described above were committed and pushed to the existing PR #5 branch in commit `6caffea`.
+The validation improvements described above were included in the previously pushed commit `b746c44`. Additional corrections addressing Tanishka's latest PR #5 feedback are being prepared locally and have not yet been committed or pushed.
 
 ## 4. DEDUCTION_KG Validation
 
@@ -55,9 +55,9 @@ The validation distinguishes the following cases:
 | Percentage between 0% and 100% | Valid percentage |
 | Percentage above 100% | Invalid percentage range |
 | Negative percentage | Invalid negative percentage |
-| Zero numeric value | Zero deduction â€“ PASS |
+| Zero numeric value | Zero deduction – PASS |
 | Negative numeric value | Invalid negative numeric |
-| Positive numeric value | Unit unconfirmed â€“ REVIEW |
+| Positive numeric value | Unit unconfirmed – REVIEW |
 | Invalid text | Invalid format |
 
 Positive numeric values are not assigned an assumed unit. They remain flagged for business confirmation.
@@ -211,7 +211,7 @@ The following branch contains the Data Validation implementation:
 
 **Branch:** `ansa-data-quality-validation`
 
-**Code review fixes commit:** `6caffea` â€“ Address PR review feedback on data validation
+**Code review fixes commit:** `b746c44` – Address PR review feedback on data validation
 
 The previously pushed changes include updates to:
 
@@ -220,7 +220,7 @@ The previously pushed changes include updates to:
 - `src/consolidated_validation_summary.py`
 - `tests/test_column_validation.py`
 
-Commit `6caffea` includes the latest review corrections in the report, validation modules and automated tests. The code review fixes are pushed to the existing PR #5 branch. This report update is being prepared for a separate commit.
+Commit `b746c44` contains the previously pushed validation changes and report version. The additional corrections made in response to the latest review feedback, including the test discovery fix and current report edits, are not yet committed or pushed.
 
 ## 14. Overall Week 2 Status
 
@@ -255,4 +255,4 @@ The pipeline reported 204 PASS checks, 12 REVIEW checks and zero FAIL checks. Th
 
 Original purchase data remains preserved throughout the investigation.
 
-Final completion of the full validation workflow depends on outstanding schema, business-rule, data interpretation and pipeline-integration confirmations. The latest review corrections are pushed to the existing PR #5 branch in commit `6caffea` and are ready for final review.
+Final completion of the full validation workflow depends on outstanding schema, business-rule, data interpretation and pipeline-integration confirmations. The additional corrections addressing Tanishka's latest PR #5 feedback are currently being prepared locally and have not yet been committed or pushed. They will be pushed to the existing PR #5 branch after final verification.
