@@ -1,258 +1,242 @@
-# HarvestIQ Phase 1 – Week 2 Data Validation Report
+# Week 2 – Data Validation Report
 
-**Reporting Period:** 19–25 December 2026
-**Role:** Data Validation
+## 1. Project Overview
+
+**Project:** HarvestIQ – Phase 1
+**Workstream:** Data Foundation and Market Analytics
+**Task:** Data Validation
 **Repository:** https://github.com/tanishkamukhi/HarvestIQ-Phase1
-**Branch:** `ansa-data-quality-validation`
-**Code review fixes commit:** `b746c44` – Address PR review feedback on data validation
-**Report status:** Updated with verified test results, pipeline execution and additional local corrections for PR #5 review
+**Working Branch:** `ansa-data-quality-validation`
+**Validation Code Commit:** `84279e5` – Fix PR #5 review feedback
 
----
+This report documents the data validation activities completed for the HarvestIQ Phase 1 project. The work focuses on checking the consistency, completeness, structure, and quality of the monthly agricultural transaction datasets.
 
-## 1. Objective
+## 2. Objective
 
-The objective of Week 2 was to validate the monthly purchase CSV files, identify data-quality issues, investigate duplicate transaction records, implement validation rules and document records requiring further review.
+The main objectives of the data validation task were:
 
-The original source data must remain unchanged. Records should not be excluded or deleted without approved business criteria.
+- Verify the structure of the monthly CSV files.
+- Check whether all expected columns are present.
+- Identify unexpected or additional columns.
+- Validate data types and field values using the configured validation rules.
+- Identify missing values and duplicate transaction IDs.
+- Generate validation reports for further investigation.
+- Run automated unit tests to verify the validation logic.
+- Ensure that the validation pipeline executes successfully.
 
-## 2. Data Validation Implementation
+## 3. Dataset Overview
 
-Validation work covers 12 monthly purchase CSV files and the documented 18 source columns.
+The validation process covered 12 monthly CSV files.
 
-The validation modules cover:
+**Dataset summary:**
 
-- Required and missing values.
-- Column structure and data types.
-- Numeric value validation.
-- Date validation.
-- Moisture value validation.
-- Deduction value validation.
-- UNIT value inspection.
-- Duplicate transaction investigation.
-- Amount and quantity consistency checks.
-
-The validation pipeline was executed successfully against all 12 monthly CSV files.
-
-## 3. Code Review Corrections and Updates
-
-The following validation improvements and review-related corrections have been implemented:
-
-1. Unfamiliar UNIT values are flagged for REVIEW instead of automatically passing.
-2. DEDUCTION_KG validation has been aligned across the relevant validation modules.
-3. Duplicate transaction IDs are investigated separately within individual files and across files.
-4. Comma-separated numeric values are normalized for validation while preserving original source values.
-5. Mixed date formats are handled during flagged-value inspection.
-6. Positive numeric DEDUCTION_KG values with unconfirmed units are now flagged for REVIEW in column-level validation.
-
-The validation improvements described above were included in the previously pushed commit `b746c44`. Additional corrections addressing Tanishka's latest PR #5 feedback are being prepared locally and have not yet been committed or pushed.
-
-## 4. DEDUCTION_KG Validation
-
-The validation distinguishes the following cases:
-
-| Input category | Validation result |
-|---|---|
-| Percentage between 0% and 100% | Valid percentage |
-| Percentage above 100% | Invalid percentage range |
-| Negative percentage | Invalid negative percentage |
-| Zero numeric value | Zero deduction – PASS |
-| Negative numeric value | Invalid negative numeric |
-| Positive numeric value | Unit unconfirmed – REVIEW |
-| Invalid text | Invalid format |
-
-Positive numeric values are not assigned an assumed unit. They remain flagged for business confirmation.
-
-The updated column validation now marks positive numeric values with unconfirmed units as REVIEW instead of PASS.
-
-## 5. Duplicate Transaction Investigation
-
-The duplicate investigation was updated to distinguish within-file duplicates from cross-file duplicates.
-
-### Actual investigation output
-
-| Metric | Result |
+| Description | Result |
 |---|---:|
-| Within-file duplicate groups | 64 |
-| Rows in duplicate groups | 131 |
-| Excess duplicate rows | 67 |
-| Cross-file duplicate groups | 0 |
-
-Original purchase records were preserved.
-
-Duplicate investigation records are kept separate from test-transaction identification. No transaction is classified as a test record without approved criteria.
-
-## 6. Amount Validation
-
-Numeric normalization was implemented for quantity, rate and amount values.
-
-The original source columns are preserved, and separate normalized numeric values are used for validation.
-
-### Preliminary QTY Ã— RATE comparison
-
-| Result | Rows |
-|---|---:|
-| Preliminary matches | 612 |
-| Potential discrepancies | 3,623 |
-| Total rows | 4,235 |
-
-**Important:** The QTY Ã— RATE calculation is preliminary. The official business formula has not been confirmed. Potential discrepancies must not be treated as confirmed financial errors.
-
-## 7. Mixed Date Validation
-
-Mixed date formats are handled using pandas date parsing with `format="mixed"` and `dayfirst=True`.
-
-The day-first convention is currently an implementation assumption. Ambiguous date formats require business confirmation.
-
-## 8. Automated Testing
-
-The following command was executed:
-
-```powershell
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
-```
-
-**Latest result: 19 tests passed, 0 failures.**
-
-### Test coverage
-
-The 19 automated tests cover:
-
-- Column validation, including missing columns and blank required values.
-- Numeric value validation.
-- Valid and invalid date values.
-- Moisture value validation.
-- Deduction percentage and zero-value validation.
-- Positive numeric deduction values requiring REVIEW.
-- Invalid deduction values.
-- Unfamiliar UNIT values flagged for business review.
-- Deduction data-type classification.
-- Mixed date parsing, including blank, missing and invalid dates.
-
-All 19 tests passed in the latest execution.
-
-Broader automated coverage of the remaining validation modules and full integration testing remain pending.
-
-## 9. Validation Pipeline Execution
-
-The following command was executed successfully:
-
-```powershell
-.\.venv\Scripts\python.exe src\data_validation.py
-```
-
-### Pipeline execution summary
-
-| Metric | Result |
-|---|---:|
-| Validation rules loaded | 18 |
 | Monthly CSV files processed | 12 |
 | Total records processed | 4,235 |
-| Total column checks | 216 |
-| PASS checks | 204 |
-| REVIEW checks | 12 |
-| FAIL checks | 0 |
+| Expected columns per file | 18 |
+| Missing columns identified | 0 |
+| Extra columns identified | 0 |
+| Total duplicate transaction ID rows | 131 |
 
-All 12 monthly files were processed successfully.
+The monthly files covered December 2025 to November 2026.
 
-Each monthly file contained the expected column structure, with no missing or extra columns reported.
+## 4. Column Validation
 
-The 12 REVIEW results correspond to the DEDUCTION_KG column in each monthly file. Positive numeric values have unconfirmed units and require business clarification.
+The expected dataset structure was checked against all 12 monthly files.
 
-### Generated quality reports
+The validation process verified:
 
-The pipeline generated the following reports:
+- Presence of expected columns.
+- Unexpected or additional columns.
+- Column-level validation rules.
+- Numeric and date-related values.
+- Fields requiring further review.
 
-- `data/quality_reports/column_validation_report.csv`
-- `data/quality_reports/initial_quality_report.csv`
+**Column validation summary:**
 
-These reports contain the column validation results and initial data-quality assessment.
+| Status | Count |
+|---|---:|
+| PASS | 204 |
+| REVIEW | 12 |
+| FAIL | 0 |
+| **Total checks** | **216** |
 
-## 10. Team-Reported Data Loading Verification
+All 12 monthly files contained the expected columns, and no additional columns were identified.
 
-The team coordinator reported the following results:
+The 12 REVIEW results relate to positive numeric values in `DEDUCTION_KG`. Their interpretation and units require business clarification before they can be treated as fully validated.
 
-- 12 monthly CSV files loaded into DuckDB.
-- 4,235 source records reconciled.
-- Zero missing rows in exact row-level comparison.
-- Zero extra rows in exact row-level comparison.
-- All 12 source-file checksum verifications passed.
+## 5. Missing Values and Duplicate Transaction Investigation
 
-These are team-reported loading and reconciliation results, not independent verification performed by the Data Validation owner.
+### 5.1 Missing Values
 
-## 11. Pending Dependencies
+Missing-value counts were calculated for each monthly CSV file.
 
-| Pending item | Required confirmation |
-|---|---|
-| Final clean-table schema | Tanishka / Krichan |
-| Complete approved validation rules | Tanishka / mentor / client |
-| Main data-loading entry point | Krichan |
-| Validation integration into every load | Krichan / project team |
-| R4 test-transaction identification criteria | Mentor / client through Tanishka |
-| Quantity and UNIT interpretation | Stayleen / business |
-| PARTY_CODE consistency and anonymization | Stayleen |
-| Broader automated tests and integration evidence | Data Validation / project team |
-| Consistency between consolidated and individual amount validation modules | Further code review required |
+The validation process records the total number of missing values for each file in the generated quality report.
 
-Until official test-row identification criteria are received, suspicious records will remain separate with REVIEW status. No records will be excluded or deleted based on assumptions.
+Missing values require further assessment to determine whether they are acceptable, optional, or require correction based on the business rules.
 
-## 12. Assumptions and Risks
+### 5.2 Duplicate Transaction IDs
 
-1. Positive numeric deduction values remain unit-unconfirmed and are flagged for REVIEW.
-2. The QTY Ã— RATE comparison is preliminary until the business formula is approved.
-3. The day-first date interpretation requires confirmation.
-4. Quantity standardization requires confirmation of business interpretation for QTY and UNIT combinations.
-5. The factory's 8% moisture deduction must remain separate from the APMC common 12% moisture normalization requirement.
-6. The mathematical formula for APMC normalization to 12% has not yet been confirmed.
-7. Validation pipeline execution does not independently confirm final clean-table integration or business-rule approval.
+Duplicate transaction IDs were identified using the `TXN_NO` field.
 
-## 13. GitHub Updates
+**Monthly duplicate ID results:**
 
-The following branch contains the Data Validation implementation:
+| Monthly file | Duplicate ID rows |
+|---|---:|
+| December 2025 | 10 |
+| January 2026 | 8 |
+| February 2026 | 16 |
+| March 2026 | 16 |
+| April 2026 | 10 |
+| May 2026 | 14 |
+| June 2026 | 12 |
+| July 2026 | 7 |
+| August 2026 | 8 |
+| September 2026 | 10 |
+| October 2026 | 10 |
+| November 2026 | 10 |
+| **Total** | **131** |
 
-**Branch:** `ansa-data-quality-validation`
+A total of 131 rows were identified as participating in duplicate transaction IDs across the monthly files.
 
-**Code review fixes commit:** `b746c44` – Address PR review feedback on data validation
+These records have been identified for further investigation. They should not be automatically deleted because the business meaning of repeated transaction IDs must first be confirmed.
 
-The previously pushed changes include updates to:
+## 6. Automated Unit Testing
 
-- `docs/Week2_Data_Validation_Report.md`
-- `src/column_validation.py`
-- `src/consolidated_validation_summary.py`
-- `tests/test_column_validation.py`
+Automated unit tests were executed to verify the validation rules and related data-quality checks.
 
-Commit `b746c44` contains the previously pushed validation changes and report version. The additional corrections made in response to the latest review feedback, including the test discovery fix and current report edits, are not yet committed or pushed.
+**Command executed:**
 
-## 14. Overall Week 2 Status
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -v
+```
 
-### Completed
+**Test execution summary:**
 
-- Main validation implementation updates.
-- Five earlier code-review corrections.
-- Additional positive numeric DEDUCTION_KG REVIEW classification.
-- Duplicate investigation improvements.
-- Controlled validation checks.
-- 19 passing automated tests.
-- Successful pipeline execution across 12 monthly CSV files.
-- Generation of column validation and initial quality reports.
-- Preservation of original purchase data.
+| Description | Result |
+|---|---:|
+| Tests executed | 19 |
+| Passed | 19 |
+| Failed | 0 |
+| Errors | 0 |
+| Execution time | 0.137 seconds |
 
-### Pending
+The tests covered:
 
-- Final schema and business-rule confirmation.
-- Loading pipeline entry-point confirmation.
-- Validation integration evidence.
-- R4 test-row identification criteria.
-- Quantity and UNIT interpretation.
-- PARTY_CODE consistency and anonymization confirmation.
-- Broader automated test coverage.
-- Final integration documentation.
+- Invalid and valid dates.
+- Missing and required columns.
+- Invalid numeric values.
+- Moisture value validation.
+- Deduction value validation.
+- Percentage validation.
+- Blank and missing values.
+- Positive numeric deduction values requiring review.
+- Unfamiliar units requiring review.
+- Mixed date formats.
 
-### Conclusion
+All 19 automated tests passed successfully.
 
-The Data Validation implementation has made substantial progress during Week 2. The latest local changes have been verified through 19 passing automated tests and successful execution of the validation pipeline across 12 monthly CSV files containing 4,235 records.
+## 7. Complete Validation Pipeline Execution
 
-The pipeline reported 204 PASS checks, 12 REVIEW checks and zero FAIL checks. The REVIEW results relate to positive numeric DEDUCTION_KG values whose units remain unconfirmed.
+The complete validation pipeline was executed using the following command:
 
-Original purchase data remains preserved throughout the investigation.
+```powershell
+.\.venv\Scripts\python.exe .\src\data_validation.py
+```
 
-Final completion of the full validation workflow depends on outstanding schema, business-rule, data interpretation and pipeline-integration confirmations. The additional corrections addressing Tanishka's latest PR #5 feedback are currently being prepared locally and have not yet been committed or pushed. They will be pushed to the existing PR #5 branch after final verification.
+The pipeline performed the column validation process and monthly file validation.
+
+**Execution results:**
+
+- 18 validation rules were loaded.
+- 12 monthly CSV files were found.
+- All 12 files were processed.
+- Column validation completed with 204 PASS, 12 REVIEW, and 0 FAIL results.
+- No missing or extra columns were identified.
+- A total of 4,235 records were processed.
+- Duplicate transaction ID rows were identified for further investigation.
+- Both validation reports were generated successfully.
+
+**Generated reports:**
+
+```text
+data/quality_reports/column_validation_report.csv
+data/quality_reports/initial_quality_report.csv
+```
+
+The complete pipeline executed successfully in the local development environment.
+
+## 8. Validation Module
+
+The main validation module is:
+
+```text
+src/data_validation.py
+```
+
+The module includes:
+
+- Expected column definitions.
+- Monthly CSV file discovery.
+- Monthly dataset loading.
+- Missing and extra column checks.
+- Missing-value calculations.
+- Duplicate transaction ID identification.
+- Quality report generation.
+
+The `validate_files()` function is defined in `src/data_validation.py` and is called from the main execution block.
+
+The column validation function is imported from `column_validation` and executed before the monthly file validation process.
+
+The local pipeline execution confirmed that both validation stages ran successfully.
+
+## 9. Git and Pull Request Status
+
+**Repository:** HarvestIQ-Phase1
+
+**Working branch:**
+
+```text
+ansa-data-quality-validation
+```
+
+**Validation code commit:**
+
+```text
+84279e5 – Fix PR #5 review feedback
+```
+
+**Pull Request:** PR #5
+
+https://github.com/tanishkamukhi/HarvestIQ-Phase1/pull/5
+
+The validation code corrections were committed and pushed to the existing branch associated with PR #5.
+
+This report is a documentation update and is separate from the validation code commit.
+
+## 10. Pending Review and Business Clarifications
+
+The following points require further investigation or confirmation:
+
+1. **Duplicate transaction IDs:** Confirm whether repeated `TXN_NO` values represent legitimate multiple records or duplicate transactions.
+2. **DEDUCTION_KG interpretation:** Confirm the expected units and business meaning of positive numeric deduction values.
+3. **Missing values:** Confirm which fields are mandatory and which fields can legitimately remain blank.
+4. **Quantity and unit interpretation:** Confirm the business rules for quantity and unit fields before applying any standardization.
+5. **Data corrections:** Any changes to source records should be based on confirmed business rules rather than assumptions.
+
+These items are documented for further discussion with the project team.
+
+## 11. Conclusion
+
+The Week 2 data validation activities covered all 12 monthly CSV files, containing a total of 4,235 records.
+
+The validation pipeline successfully checked the expected dataset structure, executed the configured validation rules, identified missing values and duplicate transaction IDs, and generated the required quality reports.
+
+The automated test suite also completed successfully, with all 19 tests passing and no failures or errors.
+
+The validation code corrections have been pushed to the existing PR #5 branch under commit `84279e5`.
+
+Further investigation is required for the identified duplicate transaction IDs and business-rule clarifications, particularly the interpretation of `DEDUCTION_KG`.
+
+The data validation work provides a structured quality-checking foundation for the next stages of the HarvestIQ Phase 1 data pipeline.
