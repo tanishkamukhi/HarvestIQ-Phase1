@@ -1,3 +1,4 @@
+import csv
 from pathlib import Path
 
 import duckdb
@@ -6,6 +7,8 @@ PROJECT_DIR = Path(__file__).resolve().parent.parent
 RAW_DIR = PROJECT_DIR / "data" / "raw"
 SQL_DIR = PROJECT_DIR / "sql"
 DATABASE_PATH = PROJECT_DIR / "data" / "processed" / "harvestiq.duckdb"
+QUALITY_REPORT_DIR = PROJECT_DIR / "data" / "quality_reports"
+RECONCILIATION_PATH = QUALITY_REPORT_DIR / "row_reconciliation.csv"
 
 
 def main():
@@ -48,6 +51,47 @@ def main():
                 )
             print(f"Built {table_name}: {row_count} rows")
 
+        reconciliation = []
+        for csv_file in csv_files:
+            source_rows = con.execute(
+                "SELECT COUNT(*) FROM read_csv(?, header=true, all_varchar=true, union_by_name=true)",
+                [str(csv_file.resolve())],
+            ).fetchone()[0]
+            loaded_rows = con.execute(
+                "SELECT COUNT(*) FROM clean_transactions WHERE source_file = ?",
+                [csv_file.name],
+            ).fetchone()[0]
+            difference = loaded_rows - source_rows
+            reconciliation.append({
+                "source_file": csv_file.name,
+                "source_rows": source_rows,
+                "loaded_rows": loaded_rows,
+                "difference": difference,
+            })
+            print(
+                f"Reconciled {csv_file.name}: source={source_rows}, "
+                f"loaded={loaded_rows}, difference={difference}"
+            )
+
+        failed_files = [row for row in reconciliation if row["difference"] != 0]
+        if failed_files:
+            raise RuntimeError(f"Source-to-clean row reconciliation failed: {failed_files}")
+
+        QUALITY_REPORT_DIR.mkdir(parents=True, exist_ok=True)
+        with RECONCILIATION_PATH.open("w", newline="", encoding="utf-8") as report_file:
+            writer = csv.DictWriter(
+                report_file,
+                fieldnames=["source_file", "source_rows", "loaded_rows", "difference"],
+            )
+            writer.writeheader()
+            writer.writerows(reconciliation)
+
+        high_moisture_rows = con.execute(
+            "SELECT COUNT(*) FROM clean_transactions WHERE high_moisture_flag"
+        ).fetchone()[0]
+        print(f"Reconciliation passed: {len(reconciliation)} files, 0 row differences")
+        print(f'Rows with "High" moisture mapped to 12% and flagged: {high_moisture_rows}')
+        print(f"Reconciliation report: {RECONCILIATION_PATH}")
         print(f"DuckDB build complete: {DATABASE_PATH}")
     finally:
         con.close()

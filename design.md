@@ -110,6 +110,32 @@ Final column definitions will be verified against the source files.
 - Reconcile input row counts with loaded and quarantined rows.
 - Prevent duplicate loading when the pipeline is rerun.
 
+### 7.1 Verified File-Wise Row Reconciliation
+
+The DuckDB build independently counts each source CSV and compares that count
+with its rows in `clean_transactions`. Every source row is retained; rows with
+missing values, validation flags or repeated transaction IDs are not deleted.
+
+| Source file | Source rows | Loaded rows | Difference |
+|---|---:|---:|---:|
+| SCGP_kapas_2025_12.csv | 563 | 563 | 0 |
+| SCGP_kapas_2026_01.csv | 685 | 685 | 0 |
+| SCGP_kapas_2026_02.csv | 532 | 532 | 0 |
+| SCGP_kapas_2026_03.csv | 326 | 326 | 0 |
+| SCGP_kapas_2026_04.csv | 195 | 195 | 0 |
+| SCGP_kapas_2026_05.csv | 131 | 131 | 0 |
+| SCGP_kapas_2026_06.csv | 86 | 86 | 0 |
+| SCGP_kapas_2026_07.csv | 124 | 124 | 0 |
+| SCGP_kapas_2026_08.csv | 228 | 228 | 0 |
+| SCGP_kapas_2026_09.csv | 321 | 321 | 0 |
+| SCGP_kapas_2026_10.csv | 461 | 461 | 0 |
+| SCGP_kapas_2026_11.csv | 583 | 583 | 0 |
+| **Total** | **4,235** | **4,235** | **0** |
+
+The generated local summary is `data/quality_reports/row_reconciliation.csv`.
+It contains counts only and is excluded from Git. The current source slice has
+464 `High` moisture rows; the clean table stores 12% and flags each row.
+
 ## 8. Client-Confirmed Business Rules
 
 Based on the client response dated 13 December 2026:
@@ -122,7 +148,7 @@ Based on the client response dated 13 December 2026:
 - Percentage-based weight deductions are applied to weight.
 - Unresolved business rules will be recorded in the decision log.
 
-The priority of market selection for overlapping broker and yard categories requires clarification.
+Where a record has overlapping broker and yard classifications, flag it for confirmation rather than silently choosing a benchmark.
 
 ## 9. Market Data Integration
 
@@ -147,49 +173,34 @@ comparison methodology are maintained in
 
 ### 9.2 Client-Requested Market Comparison Rules
 
-Updated on 19 December 2026 in response to client
-feedback received on 18 December 2026.
+Updated in response to client feedback received 18-26 December 2026.
 
-- AGMARKNET is the original public market reference
-  source for Rajkot and Gondal APMCs.
-- Alternative public sources will be evaluated for
-  historical coverage and data verification.
-- Gondal yard purchases will use Gondal APMC prices.
-- Rajkot gate purchases will use Rajkot APMC prices.
-- Broker purchases will be included in the comparison
-  using Rajkot APMC prices.
-- The 1% broker commission will be reported separately
-  from the cotton purchase price.
-- All price comparisons will use consistent units.
-- The standard moisture basis is 8%.
-- Moisture recorded as "High" will be interpreted
-  as 12%, and the affected records will be flagged.
-- For every full percentage point above 8% moisture,
-  1% of the applicable weight will be deducted.
-- Percentage deductions apply to weight, not price.
-- Missing market prices and unmatched purchase
-  records will be flagged and retained for reconciliation.
+- Broker purchases are included in the same comparison using Rajkot APMC.
+- The 1% broker commission is displayed separately and is not part of the cotton price.
+- Gondal yard purchases use Gondal APMC; gate purchases at Rajkot use Rajkot APMC.
+- Factory moisture recorded as "High" is treated as 12% and the row is flagged.
+- Missing market prices and unmatched purchases remain flagged; they are not filled with zero.
+- Source APMC rates and source moisture information are retained separately.
 
-### 9.3 Common Moisture Basis
+### 9.3 Factory Moisture Deduction and APMC Comparison Basis
 
-The expected weight deduction will be calculated as:
+The factory's BRD moisture deduction is separate from APMC moisture normalization.
+The factory standard is 8%; for each full percentage point above 8%, 1% of
+applicable weight is deducted. The confirmed "High" value is treated as 12%
+and flagged for review. This factory weight rule is not used as an APMC price
+conversion formula.
 
-Expected Deduction (%) =
-max(0, floor(Moisture Percentage - 8))
+The client wants Rajkot and Gondal APMC comparisons on a 12% moisture basis,
+but the source moisture basis and a valid conversion formula are not confirmed.
+Until the client approves a method, the first-slice output will show recorded
+APMC rates only, label them as unnormalized recorded rates, and make no claim
+that they are on a common 12% basis. Price gaps and financial impacts that
+require normalized rates remain pending. Original rates and available source
+moisture fields will be retained.
 
-Adjusted Weight =
-Applicable Weight * (1 - Expected Deduction (%) / 100)
-
-The proposed effective purchase price will use the
-cotton purchase amount excluding broker commission
-and the applicable adjusted quantity.
-
-The official amount calculation, quantity basis and
-published APMC moisture basis require confirmation.
-
-Comparisons with an unverified market moisture basis
-will be flagged and will not be presented as confirmed
-like-for-like comparisons.
+The proposed effective purchase price (excluding broker commission, divided
+by applicable adjusted quantity) also remains pending confirmation of the
+official amount calculation and quantity basis.
 
 ### 9.4 Outstanding Decisions and Approval
 
@@ -208,7 +219,8 @@ client approval is received.
 
 ## 10. Business Measures
 
-The following measures will be calculated:
+The following measures are planned. Measures requiring an unapproved normalized
+APMC rate remain pending and must not be presented as verified results:
 
 - Total cotton purchase quantity.
 - Total purchase expenditure.
@@ -236,9 +248,18 @@ Equivalent calculations may use INR per Man
 
 Positive financial impact represents additional purchase cost.
 
-Final moisture adjustment, grade mapping and quantity basis must follow the BRD and documented decisions.
+The formulas above are not authorized for production price-gap reporting until
+the APMC normalization method, grade mapping, official amount calculation and
+quantity basis are confirmed. The first slice can report recorded-rate inputs
+and data quality only.
+
 
 ## 11. Dashboard Design
+
+The dashboard must provide two separate views:
+
+- **Management view:** retain the full moisture reading, deduction details and related calculations.
+- **Visitor view:** remove only moisture deduction details and calculations that depend on them; keep other dashboard information unchanged. Keep the views separate so visitor access cannot expose management figures. Do not use the visitor view until Hetal Patel confirms it after review with Mansukhbhai Vaghasiya.
 
 The Streamlit dashboard will include:
 
@@ -257,6 +278,7 @@ The Streamlit dashboard will include:
 - Unit tests using pytest.
 - Data validation tests using Pandera.
 - Row count reconciliation tests.
+- File-wise source-to-clean row reconciliation with zero difference required for every monthly file.
 - Duplicate detection tests.
 - Business calculation tests.
 - Market price matching tests.
@@ -304,10 +326,9 @@ Forecasting is outside the scope of Phase 1.
 - Initial submission time: 10:12 PM
 - Submitted by: Tanishka Mukhi
 - Client feedback received: 18 December 2026
-- Status: Changes Requested - Pending Approval
-- Revised submission date: Pending
-- Client approval date: Pending
-- Approval evidence: Pending
+- First data-slice design: changes requested on 26 December 2026; revised response and confirmation are pending.
+- Daily morning sheet proposal: accepted on 25 December 2026 subject to the recorded assumptions, deferred scope and delivery conditions in decision-log.md.
+- Visitor view: remains pending client confirmation before use.
 
 ### Revision Summary - 19 December 2026
 
@@ -322,15 +343,9 @@ to address the client's feedback regarding:
 - Price and quantity standardization.
 - Market data validation and risk mitigation.
 
-The actual database schema, row reconciliation counts
-and remaining validation results require team
-confirmation before the consolidated submission.
-
-The published APMC moisture basis and unresolved
-calculation assumptions require further confirmation.
-
-Development beyond the first data slice remains
-paused until written client approval is received.
+The DuckDB first-slice tables and file-wise row reconciliation are now documented below.
+The published APMC moisture basis and conversion method remain unconfirmed; recorded-rate-only comparisons must not be labelled as 12% normalized.
+Development beyond the currently accepted first slice remains paused until the revised design is approved.
 
 
 ## 17. Conclusion

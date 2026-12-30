@@ -102,6 +102,34 @@ A total of 131 rows were identified as participating in duplicate transaction ID
 
 These records have been identified for further investigation. They should not be automatically deleted because the business meaning of repeated transaction IDs must first be confirmed.
 
+
+### 5.3 Verified File-Wise Row Reconciliation
+
+The DuckDB build independently counts each source CSV and compares that count
+with its rows in `clean_transactions`. All 4,235 source rows are retained; no
+row is dropped for a missing value, invalid value or repeated transaction ID.
+
+| Source file | Source rows | Loaded rows | Difference |
+|---|---:|---:|---:|
+| SCGP_kapas_2025_12.csv | 563 | 563 | 0 |
+| SCGP_kapas_2026_01.csv | 685 | 685 | 0 |
+| SCGP_kapas_2026_02.csv | 532 | 532 | 0 |
+| SCGP_kapas_2026_03.csv | 326 | 326 | 0 |
+| SCGP_kapas_2026_04.csv | 195 | 195 | 0 |
+| SCGP_kapas_2026_05.csv | 131 | 131 | 0 |
+| SCGP_kapas_2026_06.csv | 86 | 86 | 0 |
+| SCGP_kapas_2026_07.csv | 124 | 124 | 0 |
+| SCGP_kapas_2026_08.csv | 228 | 228 | 0 |
+| SCGP_kapas_2026_09.csv | 321 | 321 | 0 |
+| SCGP_kapas_2026_10.csv | 461 | 461 | 0 |
+| SCGP_kapas_2026_11.csv | 583 | 583 | 0 |
+| **Total** | **4,235** | **4,235** | **0** |
+
+The generated summary is `data/quality_reports/row_reconciliation.csv` (local,
+ignored by Git because it is derived from confidential client data). The current
+slice contains 464 `High` moisture rows; the clean table maps these to 12% and
+sets `high_moisture_flag`, without applying APMC rate normalization.
+
 ## 6. Automated Unit Testing
 
 Automated unit tests were executed to verify the validation rules and related data-quality checks.
@@ -252,7 +280,7 @@ The validation pipeline successfully checked the expected dataset structure, exe
 
 The automated test suite completed successfully, with all 25 tests passing and no failures or errors.
 
-The current implementation and execution evidence should be recorded from the latest commit and fresh run before PR approval.
+The latest client feedback requires a revised design response. Data validation can confirm row accounting and quality checks; the recorded-rate-only assumption and release conditions are documented in the Decision Log and remain subject to the client/project contact's confirmation.
 
 Further investigation is required for the identified duplicate transaction IDs and business-rule clarifications, particularly the interpretation of `DEDUCTION_KG`.
 

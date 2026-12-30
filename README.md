@@ -51,6 +51,9 @@ Run the build from the repository root:
 The command loads the monthly CSVs into `raw_transactions`, executes each numbered SQL file,
 and creates `data/processed/harvestiq.duckdb`. It keeps every source row and does not include
 party names, mobile numbers, or free-text remarks in `clean_transactions`. `payment_delay_days`
-is defined once in `sql/02_transaction_measures.sql`. A price-gap measure is not built yet: the
-repository has no loaded APMC price table, and benchmark matching and effective-price rules
-remain pending in `decision-log.md`.
+is defined once in `sql/02_transaction_measures.sql`. Factory moisture values
+recorded as `High` are mapped to 12% and flagged in the clean table. The build
+also writes a file-wise source-to-clean reconciliation to
+`data/quality_reports/row_reconciliation.csv`. A price-gap measure is not built
+yet: the repository has no loaded APMC price table, and benchmark matching and
+effective-price rules remain pending in `decision-log.md`.
