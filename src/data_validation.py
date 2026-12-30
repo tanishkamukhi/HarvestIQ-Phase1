@@ -1,6 +1,10 @@
 
 from pathlib import Path
 import pandas as pd
+try:
+    from .column_validation import main as run_column_validation
+except ImportError:  # Direct execution: python src/data_validation.py
+    from column_validation import main as run_column_validation
 
 # Project directory
 PROJECT_DIR = Path(__file__).resolve().parent.parent
@@ -98,4 +102,5 @@ def validate_files():
 
 
 if __name__ == "__main__":
+    run_column_validation()
     validate_files()
