@@ -8,18 +8,19 @@
 
 **Original Date:** 24 December 2026
 
-**Last Updated:** 28 December 2026
+**Last Updated:** 30 December 2026
 
 **Branch:** task/quantity-farmer-standardization
 
 **Pull Request:** #7
 
-**Status:** Preliminary implementation and additional
-PR #7 review corrections completed locally. All 74
-synthetic automated tests passed. Team re-review,
-numeric preprocessing coordination, actual client-data
-verification, persistent mapping storage and production
-integration remain pending.
+**Status:** Preliminary implementation and latest PR #7
+review corrections completed locally. All 75 synthetic
+automated tests passed, including the mixed-input
+regression test. Team re-review, shared numeric
+preprocessing policy, actual client-data verification,
+persistent mapping storage, mapping membership verification
+and production integration remain pending.
 
 ---
 
@@ -45,6 +46,7 @@ Prepare reusable Python utilities for:
 | tests/test_quantity_standardization.py | Quantity conversion tests |
 | tests/test_farmer_anonymization.py | Farmer pseudonymization and regression tests |
 | tests/test_privacy_checks.py | Privacy validation tests |
+| tests/test_mixed_input_regression.py | Combined synthetic regression test for quantity conversion, farmer pseudonymization, source-value preservation and preliminary privacy checks |
 
 The farmer pseudonymization module uses Pandas for
 missing-value detection.
@@ -76,8 +78,30 @@ unsupported units and invalid numeric values.
 
 Invalid inputs are not silently converted.
 
-Original source quantities and units must be preserved
-during future pipeline integration.
+Original source QTY and UNIT values must be preserved
+without overwriting them during future pipeline integration.
+
+The standardized quantity must be stored separately
+in kilograms.
+
+Proposed integration fields include:
+
+| Field | Purpose |
+|---|---|
+| QTY_ORIGINAL | Original source quantity |
+| UNIT_ORIGINAL | Original source unit |
+| QUANTITY_KG | Standardized quantity in kilograms |
+| SOURCE_ROW | Original source-row reference |
+
+These field names are illustrative and require
+coordination with the approved clean-table schema.
+
+Invalid or unresolved quantities must be flagged for
+review without silently replacing original values.
+
+Original-value preservation has been verified using
+synthetic mixed-input regression testing. Actual
+DuckDB and Parquet integration remains pending.
 
 The proposed source columns are QTY and UNIT.
 Their actual interpretation and applicability across
@@ -404,42 +428,50 @@ pending team approval and production integration.
 
 ---
 
+
 ## 6. Automated Testing Results
 
-All tests were executed using synthetic data.
+All automated tests were executed using synthetic data.
 
-The original implementation passed 40 automated tests.
+The latest test suite includes quantity standardization,
+farmer pseudonymization, preliminary privacy checks
+and a combined mixed-input regression test.
 
-Following the initial PR #7 review, 19 additional
-farmer pseudonymization regression tests were introduced.
+### Latest Test Results
 
-Following the additional PR #7 review on 28 December
-2026, 15 quantity standardization regression tests
-were introduced:
-
-- 3 post-conversion overflow and finite-value tests.
-- 12 numeric preprocessing regression tests.
-
-The combined automated test suite now contains
-74 synthetic tests.
-
-### Updated Test Results
-
+Test date: 30 December 2026.
 
 | Test Suite | Tests | Passed | Failed |
 |---|---:|---:|---:|
 | Quantity standardization | 29 | 29 | 0 |
 | Farmer pseudonymization | 29 | 29 | 0 |
 | Privacy checks | 16 | 16 | 0 |
-| Total | 74 | 74 | 0 |
+| Mixed-input regression | 1 | 1 | 0 |
+| Total | 75 | 75 | 0 |
 
+### Quantity Standardization Regression Coverage
 
-### Additional Regression Test Coverage
+- Kg, Man and Qtl conversion.
+- Numeric strings and decimal quantities.
+- International and Indian comma-separated quantities.
+- Malformed comma placement and repeated commas.
+- Invalid comma group sizes.
+- Invalid commas within decimal portions.
+- Missing quantities and units.
+- Unsupported units.
+- Zero and negative quantities.
+- Non-numeric and non-finite quantities.
+- Post-conversion overflow during Man and Qtl conversion.
+- Preservation of large finite quantities.
 
+### Farmer Pseudonymization Regression Coverage
+
+- Repeated and distinct farmer identifiers.
+- Whitespace normalization.
+- Missing and unknown identifiers.
 - Floating-point NaN identifiers.
-- Pandas pd.NA identifiers.
-- Pandas pd.NaT identifiers.
-- Inputs containing only missing identifiers.
+- Pandas pd.NA and pd.NaT identifiers.
+- Non-scalar identifiers.
 - Pandas Series inputs.
 - Incremental farmer-code preservation.
 - Existing mapping immutability.
@@ -447,41 +479,72 @@ The combined automated test suite now contains
 - Empty incremental inputs.
 - Existing mapping sequence gaps.
 - Duplicate existing farmer identifiers.
-- Invalid existing farmer identifier formats.
-- Zero-valued farmer identifiers.
 - Invalid existing mapping keys.
-- Non-scalar identifiers.
-- None as an existing mapping key.
-- Pandas pd.NA as an existing mapping key.
-- Noncanonical existing farmer identifier formats.
+- Invalid and noncanonical farmer identifiers.
 - Farmer identifier generation beyond F999.
-- Post-conversion overflow during Man conversion.
-- Post-conversion overflow during Qtl conversion.
-- Preservation of large finite quantities.
-- International comma-separated numeric strings.
-- Indian comma-separated numeric strings.
-- Comma-formatted decimal quantities.
-- Comma-formatted quantities with surrounding whitespace.
-- Malformed comma placement and repeated commas.
-- Invalid comma group sizes.
-- Negative comma-formatted quantities.
-- Invalid commas within decimal portions.
+
+### Preliminary Privacy Check Coverage
+
+- Detection of known prohibited column names.
+- Case and whitespace normalization.
+- Detection of supplied sensitive values.
+- Duplicate sensitive-value handling.
+- Empty and missing input handling.
+- Farmer identifier format validation.
+
+### Mixed-Input Regression Test
+
+The following test was added on 30 December 2026:
+
+    tests/test_mixed_input_regression.py
+
+The test combines nine synthetic input records
+and exercises the existing quantity standardization,
+farmer pseudonymization and preliminary privacy modules.
+
+The test verifies:
+
+- Retention of all nine synthetic input records.
+- Preservation of duplicate records with distinct
+  source-row references.
+- Consistent coded identifiers for repeated farmers.
+- Correct conversion of Kg, Man and Qtl quantities.
+- Handling of missing quantities and units.
+- Handling of missing and unknown farmer identifiers.
+- Acceptance of correctly formatted comma quantities.
+- Rejection of malformed comma quantities.
+- Preservation of original QTY and UNIT values.
+- Separation of original and standardized quantities.
+- Illustrative review flags for unresolved records.
+- Preliminary sensitive-column and sensitive-value checks.
+- Farmer identifier format checks.
+
+The test uses a synthetic orchestration workflow.
+
+Its output field names and PASS/REVIEW statuses
+are illustrative and do not establish an approved
+production schema or validation policy.
+
+The test does not establish actual client-data
+verification, persistent mapping storage, mapping
+membership verification or DuckDB/Parquet integration.
 
 ### Combined Test Command
 
-    python -m unittest discover -s tests -p "test_*.py" -v
+    python -m unittest discover -s tests -v
 
 ### Observed Result
 
-    Ran 74 tests in 0.058s
+    Ran 75 tests in 0.035s
 
     OK
 
-All three test suites executed successfully together.
+All four test suites executed successfully together.
 
 No test failures or errors were reported.
 
 ---
+
 
 ## 7. Integration Requirements
 
@@ -495,6 +558,18 @@ Before production integration:
 - Review compatibility with existing validation modules.
 - Coordinate invalid-record handling with the validation team.
 - Approve and establish persistent farmer-code mapping.
+- Confirm a shared numeric preprocessing policy with
+  the data-validation team, particularly comma handling.
+- Preserve original QTY and UNIT values separately
+  from standardized quantities.
+- Approve persistent mapping storage, ownership,
+  access controls and update procedures.
+- Verify farmer identifier membership against the
+  approved persistent mapping.
+- Coordinate output fields and data types with
+  Ansa's proposed clean-table schema.
+- Verify DuckDB and Parquet integration using
+  authorized data after the required approvals.
 - Preserve original row traceability.
 - Verify standardized quantities against authorized data.
 - Verify privacy checks against analytical outputs,
@@ -681,7 +756,24 @@ remains subject to team coordination and client approval.
 | Persistent mapping storage | Not implemented; team approval pending |
 | End-to-end pipeline integration | Pending approved schema and integration approach |
 
-All 74 synthetic automated tests passed successfully.
+
+### 9.3 Latest Review Response - 30 December 2026
+
+| Review Point | Current Status |
+|---|---|
+| Mixed-input regression test | Implemented and passed |
+| Duplicate record preservation | Verified using synthetic records |
+| Missing quantities and identifiers | Covered by mixed-input regression test |
+| Multiple quantity units | Verified using synthetic Kg, Man and Qtl inputs |
+| Original QTY and UNIT preservation | Verified synthetically; production schema confirmation pending |
+| Shared numeric preprocessing policy | Coordination initiated with Ansa; agreement pending |
+| Persistent farmer mapping storage | Not implemented; approval pending |
+| Farmer mapping membership verification | Pending approved persistent mapping |
+| Actual client-data verification | Pending authorized verification |
+| DuckDB and Parquet integration | Pending approved schema and integration approach |
+
+All 75 synthetic automated tests passed successfully.
+
 
 The additional review corrections have been completed
 locally and are ready for team re-review.
@@ -715,7 +807,20 @@ Additional review corrections completed on
 - Clarification of farmer ID format validation limitations.
 - Documentation of pending production dependencies.
 
-All 74 automated synthetic tests passed successfully,
+The latest review corrections completed on
+30 December 2026 include:
+
+- Addition of a combined mixed-input regression test.
+- Synthetic verification of duplicate record preservation.
+- Synthetic verification of original QTY and UNIT
+  preservation.
+- Verification of combined missing-value handling
+  and multiple quantity-unit conversions.
+- Clarification of remaining integration dependencies.
+- Initiation of numeric preprocessing coordination
+  with the data-validation team.
+
+All 75 automated synthetic tests passed successfully,
 with no failures or errors.
 
 The updated implementation is ready for team re-review.
