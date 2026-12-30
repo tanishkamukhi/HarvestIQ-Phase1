@@ -1,8 +1,8 @@
-# Week 2 – Data Validation Report
+﻿# Week 2 â€“ Data Validation Report
 
 ## 1. Project Overview
 
-**Project:** HarvestIQ – Phase 1
+**Project:** HarvestIQ â€“ Phase 1
 **Workstream:** Data Foundation and Market Analytics
 **Task:** Data Validation
 **Repository:** https://github.com/tanishkamukhi/HarvestIQ-Phase1
@@ -142,7 +142,7 @@ The tests covered:
 - Unfamiliar units requiring review.
 - Mixed date formats.
 
-All 19 automated tests passed successfully.
+All 25 automated tests passed successfully.
 
 ## 7. Complete Validation Pipeline Execution
 
@@ -265,3 +265,4 @@ The data validation work provides a structured quality-checking foundation for t
 - Duplicate transaction hashes are truncated SHA-256 pseudonyms and do not provide strong anonymization; detailed row reports require restricted access.
 - Validation scripts resolve input and output paths from the project root.
 - Fresh verification: `python -m unittest discover -v` completed with 25 tests passing. `python src/data_validation.py` completed successfully, processing 12 files and 4,235 rows and generating both reports. The full terminal logs are available in the session output for this run.
+
