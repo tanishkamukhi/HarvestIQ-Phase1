@@ -38,3 +38,19 @@ pip install -r requirements.txt
 
 ## Project Status
 Week 1: Repository Setup and Project Understanding.
+
+## DuckDB clean-table build
+
+The numbered files in `sql/` define the clean transaction table and transaction measures.
+Run the build from the repository root:
+
+```powershell
+.\.venv\Scripts\python.exe .\src\build_duckdb.py
+```
+
+The command loads the monthly CSVs into `raw_transactions`, executes each numbered SQL file,
+and creates `data/processed/harvestiq.duckdb`. It keeps every source row and does not include
+party names, mobile numbers, or free-text remarks in `clean_transactions`. `payment_delay_days`
+is defined once in `sql/02_transaction_measures.sql`. A price-gap measure is not built yet: the
+repository has no loaded APMC price table, and benchmark matching and effective-price rules
+remain pending in `decision-log.md`.
