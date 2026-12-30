@@ -1,9 +1,11 @@
 
 from pathlib import Path
+
+PROJECT_DIR = Path(__file__).resolve().parent.parent
 import pandas as pd
 
-DATA_FOLDER = Path("data/raw")
-OUTPUT_FOLDER = Path("data/quality_reports")
+DATA_FOLDER = PROJECT_DIR / "data" / "raw"
+OUTPUT_FOLDER = PROJECT_DIR / "data" / "quality_reports"
 
 COLUMN_NAME = "DEDUCTION_KG"
 

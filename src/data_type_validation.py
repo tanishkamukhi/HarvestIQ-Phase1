@@ -1,9 +1,16 @@
 
 from pathlib import Path
+
+PROJECT_DIR = Path(__file__).resolve().parent.parent
 import pandas as pd
 
-DATA_FOLDER = Path("data/raw")
-OUTPUT_FOLDER = Path("data/quality_reports")
+try:
+    from .numeric_normalization import normalize_numeric
+except ImportError:  # Direct execution from this project
+    from numeric_normalization import normalize_numeric
+
+DATA_FOLDER = PROJECT_DIR / "data" / "raw"
+OUTPUT_FOLDER = PROJECT_DIR / "data" / "quality_reports"
 
 NUMERIC_COLUMNS = [
     "QTY",
@@ -56,9 +63,8 @@ def classify_deduction_values(values):
         r"-?\d+(?:\.\d+)?\s*%"
     )
 
-    percentage_values = pd.to_numeric(
-        present.str.replace("%", "", regex=False).str.strip(),
-        errors="coerce"
+    percentage_values = normalize_numeric(
+        present.str.replace("%", "", regex=False).str.strip()
     )
 
     valid_percentage = (
@@ -70,10 +76,7 @@ def classify_deduction_values(values):
         percentage_mask & ~valid_percentage
     )
 
-    numeric_values = pd.to_numeric(
-        present.where(~percentage_mask),
-        errors="coerce"
-    )
+    numeric_values = normalize_numeric(present.where(~percentage_mask))
 
     invalid_numeric = (
         ~percentage_mask
@@ -134,10 +137,7 @@ def main():
             values = df[column].astype("string").str.strip()
             present = values.notna() & values.ne("")
 
-            converted = pd.to_numeric(
-                values[present].str.replace(",", "", regex=False),
-                errors="coerce"
-            )
+            converted = normalize_numeric(values[present])
 
             invalid_count = int(converted.isna().sum())
 

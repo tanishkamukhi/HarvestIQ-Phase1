@@ -1,8 +1,10 @@
 
 from pathlib import Path
+
+PROJECT_DIR = Path(__file__).resolve().parent.parent
 import pandas as pd
 
-DATA_FOLDER = Path("data/raw")
+DATA_FOLDER = PROJECT_DIR / "data" / "raw"
 csv_files = sorted(DATA_FOLDER.glob("*.csv"))
 
 results = []
@@ -45,7 +47,7 @@ summary = (
 
 print(summary[summary > 0].to_string())
 
-output_folder = Path("data/quality_reports")
+output_folder = PROJECT_DIR / "data" / "quality_reports"
 output_folder.mkdir(parents=True, exist_ok=True)
 
 report.to_csv(

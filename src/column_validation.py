@@ -2,6 +2,11 @@
 from pathlib import Path
 import pandas as pd
 
+try:
+    from .numeric_normalization import normalize_numeric
+except ImportError:  # Direct execution: python src/column_validation.py
+    from numeric_normalization import normalize_numeric
+
 # Project folders
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 RAW_DIR = PROJECT_DIR / "data" / "raw"
@@ -54,10 +59,7 @@ def validate_column(df, rule):
 
     # Numeric validation
     elif validation_type == "numeric":
-        converted = pd.to_numeric(
-            present.str.replace(",", "", regex=False),
-            errors="coerce"
-        )
+        converted = normalize_numeric(present)
         invalid_count = int(converted.isna().sum())
 
     # Date validation

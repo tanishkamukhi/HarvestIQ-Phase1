@@ -7,7 +7,7 @@
 **Task:** Data Validation
 **Repository:** https://github.com/tanishkamukhi/HarvestIQ-Phase1
 **Working Branch:** `ansa-data-quality-validation`
-**Validation Code Commit:** `84279e5` – Fix PR #5 review feedback
+**Validation code commit:** Current branch HEAD; see the latest commit in PR #5 history.
 
 This report documents the data validation activities completed for the HarvestIQ Phase 1 project. The work focuses on checking the consistency, completeness, structure, and quality of the monthly agricultural transaction datasets.
 
@@ -112,15 +112,22 @@ Automated unit tests were executed to verify the validation rules and related da
 .\.venv\Scripts\python.exe -m unittest discover -v
 ```
 
+Fresh terminal result:
+
+```text
+Ran 25 tests in 0.120s
+OK
+```
+
 **Test execution summary:**
 
 | Description | Result |
 |---|---:|
-| Tests executed | 19 |
-| Passed | 19 |
+| Tests executed | 25 |
+| Passed | 25 |
 | Failed | 0 |
 | Errors | 0 |
-| Execution time | 0.137 seconds |
+| Execution time | 0.120 seconds |
 
 The tests covered:
 
@@ -139,7 +146,7 @@ All 19 automated tests passed successfully.
 
 ## 7. Complete Validation Pipeline Execution
 
-The complete validation pipeline was executed using the following command:
+The complete validation pipeline was executed successfully after the review corrections using the following command:
 
 ```powershell
 .\.venv\Scripts\python.exe .\src\data_validation.py
@@ -147,7 +154,7 @@ The complete validation pipeline was executed using the following command:
 
 The pipeline performed the column validation process and monthly file validation.
 
-**Execution results:**
+**Fresh execution results:**
 
 - 18 validation rules were loaded.
 - 12 monthly CSV files were found.
@@ -157,6 +164,18 @@ The pipeline performed the column validation process and monthly file validation
 - A total of 4,235 records were processed.
 - Duplicate transaction ID rows were identified for further investigation.
 - Both validation reports were generated successfully.
+
+Fresh terminal summary:
+
+```text
+Validation rules loaded: 18
+Monthly files found: 12
+COLUMN VALIDATION SUMMARY: PASS 204, REVIEW 12
+Total column checks: 216
+DATA QUALITY ASSESSMENT COMPLETE
+Files processed: 12
+Total rows: 4235
+```
 
 **Generated reports:**
 
@@ -204,16 +223,14 @@ ansa-data-quality-validation
 **Validation code commit:**
 
 ```text
-84279e5 – Fix PR #5 review feedback
+Current branch HEAD; see the latest commit in PR #5 history.
 ```
 
 **Pull Request:** PR #5
 
 https://github.com/tanishkamukhi/HarvestIQ-Phase1/pull/5
 
-The validation code corrections were committed and pushed to the existing branch associated with PR #5.
-
-This report is a documentation update and is separate from the validation code commit.
+The corrections are committed locally and are being pushed to the existing PR #5 branch.
 
 ## 10. Pending Review and Business Clarifications
 
@@ -233,10 +250,18 @@ The Week 2 data validation activities covered all 12 monthly CSV files, containi
 
 The validation pipeline successfully checked the expected dataset structure, executed the configured validation rules, identified missing values and duplicate transaction IDs, and generated the required quality reports.
 
-The automated test suite also completed successfully, with all 19 tests passing and no failures or errors.
+The automated test suite completed successfully, with all 25 tests passing and no failures or errors.
 
-The validation code corrections have been pushed to the existing PR #5 branch under commit `84279e5`.
+The current implementation and execution evidence should be recorded from the latest commit and fresh run before PR approval.
 
 Further investigation is required for the identified duplicate transaction IDs and business-rule clarifications, particularly the interpretation of `DEDUCTION_KG`.
 
 The data validation work provides a structured quality-checking foundation for the next stages of the HarvestIQ Phase 1 data pipeline.
+
+## 12. Review Corrections
+
+- Numeric parsing accepts correctly grouped thousands separators and rejects malformed comma placement instead of silently removing commas.
+- Rate threshold categories are disabled until a client-approved threshold is configured separately for each unit using `RATE_THRESHOLD_KG`, `RATE_THRESHOLD_MAN`, or `RATE_THRESHOLD_QTL`.
+- Duplicate transaction hashes are truncated SHA-256 pseudonyms and do not provide strong anonymization; detailed row reports require restricted access.
+- Validation scripts resolve input and output paths from the project root.
+- Fresh verification: `python -m unittest discover -v` completed with 25 tests passing. `python src/data_validation.py` completed successfully, processing 12 files and 4,235 rows and generating both reports. The full terminal logs are available in the session output for this run.

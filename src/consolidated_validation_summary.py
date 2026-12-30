@@ -1,9 +1,16 @@
 
 from pathlib import Path
+
+PROJECT_DIR = Path(__file__).resolve().parent.parent
 import pandas as pd
 
-DATA_FOLDER = Path("data/raw")
-REPORT_FOLDER = Path("data/quality_reports")
+try:
+    from .numeric_normalization import normalize_numeric
+except ImportError:  # Direct execution from this project
+    from numeric_normalization import normalize_numeric
+
+DATA_FOLDER = PROJECT_DIR / "data" / "raw"
+REPORT_FOLDER = PROJECT_DIR / "data" / "quality_reports"
 
 EXPECTED_COLUMNS = [
     "TXN_NO", "TXN_DATE", "TYPE", "PARTY_CODE", "PARTY_NAME",
@@ -13,20 +20,6 @@ EXPECTED_COLUMNS = [
 ]
 
 DATE_COLUMNS = ["TXN_DATE", "PAY_DATE"]
-
-
-def normalize_numeric(values):
-    """
-    Normalize numeric text for validation without changing source values.
-    Handles comma-separated numbers and surrounding whitespace.
-    """
-    normalized = (
-        values.astype("string")
-        .str.strip()
-        .str.replace(",", "", regex=False)
-    )
-
-    return pd.to_numeric(normalized, errors="coerce")
 
 
 def parse_mixed_dates(values):

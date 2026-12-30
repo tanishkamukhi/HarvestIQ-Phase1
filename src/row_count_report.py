@@ -1,9 +1,11 @@
 
 from pathlib import Path
+
+PROJECT_DIR = Path(__file__).resolve().parent.parent
 import pandas as pd
 
 # Project data folder
-DATA_FOLDER = Path("data/raw")
+DATA_FOLDER = PROJECT_DIR / "data" / "raw"
 
 # Find all monthly CSV files
 csv_files = sorted(DATA_FOLDER.glob("*.csv"))
@@ -31,7 +33,7 @@ print("\nTotal files:", len(csv_files))
 print("Total original rows:", total_rows)
 
 # Save report locally
-output_folder = Path("data/quality_reports")
+output_folder = PROJECT_DIR / "data" / "quality_reports"
 output_folder.mkdir(parents=True, exist_ok=True)
 
 report.to_csv(

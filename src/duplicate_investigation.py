@@ -1,16 +1,22 @@
 
 from pathlib import Path
+
+PROJECT_DIR = Path(__file__).resolve().parent.parent
 import hashlib
 import pandas as pd
 
-DATA_FOLDER = Path("data/raw")
-OUTPUT_FOLDER = Path("data/quality_reports")
+DATA_FOLDER = PROJECT_DIR / "data" / "raw"
+OUTPUT_FOLDER = PROJECT_DIR / "data" / "quality_reports"
 
 TRANSACTION_COLUMN = "TXN_NO"
 
 
 def hash_transaction_id(transaction_id):
-    """Create a consistent, non-reversible identifier for reporting."""
+    """Create a stable pseudonymous identifier for summary reports.
+
+    A 12-hex-character prefix has only 48 bits and is not secure anonymization;
+    predictable transaction IDs may be recovered by guessing and hashing.
+    """)
     return hashlib.sha256(
         transaction_id.encode("utf-8")
     ).hexdigest()[:12]

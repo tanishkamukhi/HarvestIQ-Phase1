@@ -1,14 +1,12 @@
 
 from pathlib import Path
+
+PROJECT_DIR = Path(__file__).resolve().parent.parent
 import os
 import pandas as pd
 
-DATA_FOLDER = Path("data/raw")
-OUTPUT_FOLDER = Path("data/quality_reports")
-
-# Configurable threshold.
-# Default: 3000. Override using the RATE_THRESHOLD environment variable.
-RATE_THRESHOLD = float(os.getenv("RATE_THRESHOLD", "3000"))
+DATA_FOLDER = PROJECT_DIR / "data" / "raw"
+OUTPUT_FOLDER = PROJECT_DIR / "data" / "quality_reports"
 
 # Quantity conversion reference documented in the project BRD.
 # These are weight conversions, not confirmed price conversions.
@@ -17,6 +15,25 @@ UNIT_CONVERSIONS = {
     "Man": 20,
     "Qtl": 100
 }
+
+# Rate thresholds are meaningful only when approved separately by unit.
+# Leave unset until the client confirms the price basis for each unit.
+RATE_THRESHOLDS = {
+    unit: (
+        float(os.environ[f"RATE_THRESHOLD_{unit.upper()}"])
+        if f"RATE_THRESHOLD_{unit.upper()}" in os.environ else None
+    )
+    for unit in UNIT_CONVERSIONS
+}
+
+
+def classify_rate(value, unit, thresholds=RATE_THRESHOLDS):
+    threshold = thresholds.get(unit)
+    if pd.isna(value):
+        return "Blank or invalid"
+    if threshold is None:
+        return "Not classified: unit threshold unconfirmed"
+    return "Below threshold" if value < threshold else "At or above threshold"
 
 
 def main():
@@ -55,9 +72,11 @@ def main():
 
     all_data = pd.concat(frames, ignore_index=True)
 
-    all_data["RATE_NUMERIC"] = pd.to_numeric(
-        all_data["RATE"], errors="coerce"
-    )
+    try:
+        from .numeric_normalization import normalize_numeric
+    except ImportError:  # Direct execution from this project
+        from numeric_normalization import normalize_numeric
+    all_data["RATE_NUMERIC"] = normalize_numeric(all_data["RATE"])
 
     all_data["RATE_STATUS"] = all_data["RATE_NUMERIC"].apply(
         lambda value: (
@@ -73,18 +92,11 @@ def main():
         all_data["UNIT"].map(UNIT_CONVERSIONS)
     )
 
-    all_data["RATE_THRESHOLD"] = RATE_THRESHOLD
+    all_data["RATE_THRESHOLD"] = all_data["UNIT"].map(RATE_THRESHOLDS)
 
-    all_data["RATE_CATEGORY"] = all_data["RATE_NUMERIC"].apply(
-        lambda value: (
-            "Blank or invalid"
-            if pd.isna(value)
-            else (
-                "Below threshold"
-                if value < RATE_THRESHOLD
-                else "At or above threshold"
-            )
-        )
+    all_data["RATE_CATEGORY"] = all_data.apply(
+        lambda row: classify_rate(row["RATE_NUMERIC"], row["UNIT"]),
+        axis=1
     )
 
     summary = (
@@ -116,12 +128,12 @@ def main():
         .reset_index()
     )
 
-    summary["rate_threshold"] = RATE_THRESHOLD
+    summary["rate_threshold"] = summary["UNIT"].map(RATE_THRESHOLDS)
 
     print("\nCOMPACT RATE SUMMARY BY UNIT")
     print(summary.to_string(index=False))
 
-    print(f"\nConfigured rate threshold: {RATE_THRESHOLD}")
+    print(f"\nConfigured unit-specific rate thresholds: {RATE_THRESHOLDS}")
 
     print("\nDOCUMENTED UNIT CONVERSIONS")
     for unit, kilograms in UNIT_CONVERSIONS.items():

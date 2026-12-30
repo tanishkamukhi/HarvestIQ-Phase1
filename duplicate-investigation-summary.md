@@ -51,7 +51,7 @@ The detailed investigation report contains the following information:
 - Duplicate scope.
 - Reason for flagging.
 
-The investigation reports use anonymized transaction identifiers and do not expose raw transaction IDs or farmers' personal information.
+The investigation reports omit raw transaction IDs and farmers' personal information. The transaction identifier is a truncated SHA-256 digest (12 hexadecimal characters, 48 bits) used as a stable pseudonym for grouping. It is not secure anonymization: transaction IDs with a small or predictable search space may be recovered by hashing guesses, and truncation increases collision risk compared with a full digest. Treat the detailed report as sensitive, limit access, and do not publish it externally. The hash is unsalted to keep IDs consistent across runs; a future externally shared report should use an approved keyed HMAC or omit row-level identifiers.
 
 ## 5. Investigation Results
 
