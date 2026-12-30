@@ -1,4 +1,4 @@
-﻿# Week 2 â€“ Data Validation Report
+# Week 2 â€“ Data Validation Report
 
 ## 1. Project Overview
 
