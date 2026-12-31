@@ -5,7 +5,7 @@
 **Client:** Saurashtra Cotton Ginning and Pressing Pvt. Ltd.
 **Prepared by:** Stayleen Mudholkar
 **Role:** Market Data Analysis
-**Last Updated:** 26 December 2026
+**Last Updated:** 31 December 2026
 **Status:** Draft for Team Review
 
 ## 1. Purpose
@@ -232,6 +232,42 @@ published APMC cotton varieties must also be verified.
 Unconfirmed mappings must be flagged rather than
 treated as approved business rules.
 
+### 6.3 Observed AGMARKNET Grade and Variety Limitations
+
+All 12 monthly AGMARKNET reports covering December 2025
+to November 2026 were inspected.
+
+The downloaded reports use the All Type of Report
+(All Grades) format for Cotton.
+
+The following limitations were identified:
+
+- No separate cotton variety field is available.
+- No separate grade or quality classification field is available.
+- Only the reported weighted average modal price is available.
+- Separate minimum and maximum prices are not available
+  in these downloaded reports.
+- The published market moisture basis remains unverified.
+
+Consequently, the downloaded reports do not independently
+establish compatibility between factory cotton grades
+and published market observations.
+
+The existing Rajkot BRD grade-selection rules remain
+unchanged. However, the downloaded modal-price reports
+cannot satisfy the minimum and maximum price requirements
+for Kala and Fine grades respectively.
+
+Variety and grade compatibility must remain flagged
+as unverified. Additional source investigation and
+approved mapping rules are required before grade-specific
+market comparisons can be implemented.
+
+No variety or grade classification has been inferred
+or assigned to the downloaded market records.
+
+
+
 ## 7. Missing Market-Price Handling
 
 The proposed working assumption is to flag missing
@@ -250,6 +286,46 @@ The following controls are proposed:
 
 This approach remains subject to final approval.
 
+### 7.1 Verified Missing Market-Date Findings
+
+The reporting period from 1 December 2025 to
+30 November 2026 contains 365 calendar days.
+
+For Rajkot and Gondal APMC combined, this represents
+730 possible calendar market-days.
+
+| Market | Calendar Days | Reported Dates | Unreported Dates | Calendar Coverage |
+|---|---:|---:|---:|---:|
+| Rajkot APMC | 365 | 285 | 80 | 78.08% |
+| Gondal APMC | 365 | 157 | 208 | 43.01% |
+| Total | 730 | 442 | 288 | 60.55% |
+
+No repeated market-date keys were identified.
+
+The exact 288 unreported market-days have been
+documented in the locally generated
+`missing_market_dates.csv` evidence file.
+
+These figures represent calendar-day coverage,
+not confirmed trading-day coverage.
+
+Unreported dates must not be interpreted as:
+
+- Zero market arrivals.
+- Zero market prices.
+- Confirmed market holidays.
+- Confirmed market closures.
+
+The reasons for unavailable market observations
+remain unverified.
+
+Unequal market coverage must be considered when
+interpreting market-price comparisons.
+
+No missing prices have been imputed, interpolated
+or substituted.
+
+
 ## 8. Public Market Data Sources
 
 AGMARKNET is the identified public market-price source
@@ -261,9 +337,17 @@ historical reference source, subject to verification.
 The existing market-source documentation records
 the preliminary source investigation.
 
-Complete historical coverage, cotton variety
-compatibility and published moisture basis remain
-unverified.
+
+All 12 monthly reports for the requested reporting
+period have been collected, consolidated and inspected.
+
+Calendar-day coverage has been quantified, and
+unreported market dates have been documented.
+
+Complete daily market coverage has not been established.
+Cotton variety compatibility, grade compatibility
+and the published moisture basis remain unverified.
+
 
 Market-rate unit conversion must be distinguished
 from moisture normalization.
@@ -307,6 +391,163 @@ For example:
 Unit conversion alone does not establish a common
 moisture basis.
 
+### 8.2 Verified AGMARKNET Collection and Monthly Coverage
+
+Source: [AGMARKNET](https://agmarknet.gov.in/home)
+
+Source retrieval date: 30 December 2026.
+
+Local consolidation and validation date:
+31 December 2026.
+
+Report selection:
+
+- Report: All Type of Report (All Grades).
+- Report type: Market Wise.
+- State: Gujarat.
+- District: Rajkot.
+- Markets: Rajkot APMC and Gondal APMC.
+- Commodity group: Fibre Crops.
+- Commodity: Cotton.
+- Reporting frequency: Date Wise.
+- Measures: Arrival Quantity and Weighted Average Modal Prices.
+- Reporting period: December 2025 to November 2026.
+
+All 12 monthly Excel reports contain the Data_Report
+worksheet and ten source columns.
+
+The following monthly coverage results were verified
+through execution of the local consolidation and
+coverage analysis scripts.
+
+| Month | Calendar Days | Rajkot Reported | Rajkot Unreported | Rajkot Coverage | Gondal Reported | Gondal Unreported | Gondal Coverage |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Dec 2025 | 31 | 27 | 4 | 87.10% | 21 | 10 | 67.74% |
+| Jan 2026 | 31 | 25 | 6 | 80.65% | 16 | 15 | 51.61% |
+| Feb 2026 | 28 | 24 | 4 | 85.71% | 9 | 19 | 32.14% |
+| Mar 2026 | 31 | 20 | 11 | 64.52% | 8 | 23 | 25.81% |
+| Apr 2026 | 30 | 25 | 5 | 83.33% | 14 | 16 | 46.67% |
+| May 2026 | 31 | 26 | 5 | 83.87% | 12 | 19 | 38.71% |
+| Jun 2026 | 30 | 25 | 5 | 83.33% | 17 | 13 | 56.67% |
+| Jul 2026 | 31 | 26 | 5 | 83.87% | 17 | 14 | 54.84% |
+| Aug 2026 | 31 | 22 | 9 | 70.97% | 10 | 21 | 32.26% |
+| Sep 2026 | 30 | 20 | 10 | 66.67% | 16 | 14 | 53.33% |
+| Oct 2026 | 31 | 26 | 5 | 83.87% | 14 | 17 | 45.16% |
+| Nov 2026 | 30 | 19 | 11 | 63.33% | 3 | 27 | 10.00% |
+| Total | 365 | 285 | 80 | 78.08% | 157 | 208 | 43.01% |
+
+Calendar coverage is calculated as:
+
+Reported unique market dates / Calendar days x 100.
+
+The consolidated dataset contains 442 market records
+with no repeated market-date keys.
+
+Gondal APMC has lower calendar coverage than Rajkot
+APMC throughout the reporting period.
+
+The lowest observed coverage is Gondal APMC in
+November 2026, with three reported dates out of
+30 calendar days.
+
+The monthly coverage summary and exact missing-date
+list have been generated locally for team review.
+
+
+### 8.3 Implemented Source Traceability
+
+The locally consolidated AGMARKNET dataset preserves
+the original market observations and their source
+references.
+
+The following traceability fields have been implemented:
+
+| Field | Purpose |
+|---|---|
+| SOURCE_FILE | Identifies the local source Excel filename |
+| SOURCE_SHEET | Identifies the original worksheet |
+| SOURCE_EXCEL_ROW | Identifies the original Excel row number |
+| REPORT_MONTH | Identifies the monthly reporting period |
+| MARKET_DATE_ORIGINAL | Preserves the original reported date |
+| MARKET_DATE | Stores the standardized reporting date |
+
+Original arrival quantities, arrival units, modal prices
+and price units are retained.
+
+All 442 consolidated records passed the preliminary
+source traceability completeness check.
+
+The original downloaded Excel reports remain unchanged
+and are stored separately from the Git repository.
+
+The source filenames refer to the locally organized
+downloaded reports.
+
+These fields represent the current local market-data
+processing structure and not an approved production
+DuckDB schema.
+
+Final schema integration remains subject to team review.
+
+
+### 8.4 Market Measurement Unit Standardization
+
+The downloaded AGMARKNET reports use:
+
+- Arrival quantity: Metric Tonnes.
+- Modal price: INR per Quintal.
+
+The following measurement unit conversions have been
+implemented in the local market-data processing script.
+
+| Measurement | Original Unit | Standardized Unit | Conversion |
+|---|---|---|---|
+| Arrival quantity | Metric Tonnes | Kilograms | Multiply by 1000 |
+| Modal price | INR per Quintal | INR per 20 kg | Divide by 5 |
+
+The derived analytical fields are:
+
+- ARRIVAL_QUANTITY_KG
+- MODAL_PRICE_INR_PER_20KG
+
+The original source values and units remain preserved
+separately from the derived analytical values.
+
+Verified execution results:
+
+| Check | Result |
+|---|---|
+| Input market records | 442 |
+| Standardized market records | 442 |
+| Row count difference | 0 |
+| Original column preservation | PASS |
+| Source traceability preservation | PASS |
+| Original modal price range | INR 7000 to 9855 per Quintal |
+| Converted modal price range | INR 1400 to 1971 per 20 kg |
+| Original arrival quantity range | 0.6 to 520 Metric Tonnes |
+| Converted arrival quantity range | 600 to 520000 kg |
+
+The following limitation flags have been retained:
+
+| Field | Status |
+|---|---|
+| MOISTURE_BASIS_STATUS | UNVERIFIED |
+| MOISTURE_NORMALIZATION_STATUS | NOT_APPLIED |
+| VARIETY_STATUS | NOT_AVAILABLE_IN_REPORT |
+| GRADE_STATUS | NOT_AVAILABLE_IN_REPORT |
+
+Measurement unit standardization does not constitute
+moisture normalization.
+
+No 12% moisture normalization, broker commission
+calculation or financial impact calculation has been
+performed.
+
+The standardized market dataset remains local and
+has not been integrated into the production pipeline.
+
+
+
 ## 9. Pending Decisions and Working Assumptions
 
 | Issue | Proposed Working Assumption | Status |
@@ -319,8 +560,14 @@ moisture basis.
 | Gondal grade mapping | Do not reuse Rajkot grade rules automatically | Pending |
 | Cotton variety compatibility | Flag unverified mappings | Pending |
 | Missing market prices | Flag as unavailable without substitution | Proposed |
-| Historical market coverage | Verify before claiming complete coverage | Pending |
+| Historical market coverage | All 12 monthly reports collected; calendar coverage quantified and missing dates documented | Local verification completed; full daily coverage not established |
+| Unreported market dates | Retain unavailable dates without assuming zero arrivals or market closures | 288 market-days identified; reasons unverified |
+| Market grade and variety availability | Do not infer classifications from all-grades modal-price reports | Report limitations verified; compatibility pending |
+| Market measurement unit standardization | Preserve original values and derive kilograms and INR per 20 kg | Locally implemented and verified |
+| Market-data pipeline integration | Coordinate final schema and integration with the team | Pending |
 | Financial impact methodology | Do not claim verified moisture-adjusted financial impact | Pending |
+
+
 
 
 ## 10. Reconciliation and Team Dependencies
@@ -390,9 +637,114 @@ Verified reconciliation results will be consolidated
 into the revised Design Document and Decision Log
 by the project coordination team.
 
-This document does not independently verify
-file-wise reconciliation, record-level reconciliation
-or production integration.
+This document records verified local public market-data
+file reconciliation and preliminary validation results.
+
+It does not independently verify client purchase-data
+file reconciliation, client purchase record-level
+reconciliation or production integration.
+
+
+### 10.5 Verified Public Market-Data File Reconciliation
+
+The following reconciliation results relate exclusively
+to the downloaded public AGMARKNET reports.
+
+They do not represent client purchase-data reconciliation
+or production database integration.
+
+| Local Source Filename | Worksheet Rows | Metadata Rows | Rajkot Records | Gondal Records | Consolidated Records | Difference |
+|---|---:|---:|---:|---:|---:|---:|
+| Decembe2025r.xlsx | 53 | 5 | 27 | 21 | 48 | 0 |
+| January2026.xlsx | 46 | 5 | 25 | 16 | 41 | 0 |
+| February2026.xlsx | 38 | 5 | 24 | 9 | 33 | 0 |
+| March2026.xlsx | 33 | 5 | 20 | 8 | 28 | 0 |
+| April2026.xlsx | 44 | 5 | 25 | 14 | 39 | 0 |
+| May2026.xlsx | 43 | 5 | 26 | 12 | 38 | 0 |
+| June2026.xlsx | 47 | 5 | 25 | 17 | 42 | 0 |
+| July2026.xlsx | 48 | 5 | 26 | 17 | 43 | 0 |
+| August2026.xlsx | 37 | 5 | 22 | 10 | 32 | 0 |
+| September2026.xlsx | 41 | 5 | 20 | 16 | 36 | 0 |
+| October2026.xlsx | 45 | 5 | 26 | 14 | 40 | 0 |
+| November2026.xlsx | 27 | 5 | 19 | 3 | 22 | 0 |
+| Total | 502 | 60 | 285 | 157 | 442 | 0 |
+
+The 60 non-data worksheet rows comprise:
+
+- 24 report title and column-header rows.
+- 36 blank, note and weighted-average formula rows.
+
+These rows are report metadata and not market
+observations.
+
+Reconciliation difference is calculated as:
+
+Worksheet rows - Metadata rows - Consolidated records.
+
+All 12 source files have a reconciliation difference
+of zero.
+
+No market observation was discarded during consolidation.
+
+No repeated keys were identified using MARKET,
+COMMODITY and MARKET_DATE.
+
+The original December filename has been retained
+in the traceability documentation.
+
+The locally generated file_reconciliation.csv and
+duplicate_market_dates.csv provide supporting evidence.
+
+Client purchase record-level market matching,
+mapping exceptions and production reconciliation
+remain separate pending activities.
+
+### 10.6 Preliminary Public Market-Data Validation
+
+The consolidated dataset was subjected to 18 preliminary
+data quality checks.
+
+| Validation Category | Checks Executed | Passed |
+|---|---:|---:|
+| Arrival quantity validation | 5 | 5 |
+| Modal price validation | 4 | 4 |
+| Source classification and unit validation | 7 | 7 |
+| Repeated market-date key validation | 1 | 1 |
+| Source traceability completeness | 1 | 1 |
+| Total | 18 | 18 |
+
+Verified execution summary:
+
+- Market records checked: 442.
+- Checks passed: 18.
+- Checks requiring review: 0.
+- Validation exception entries: 0.
+
+Arrival quantity validation covers missing,
+non-numeric, infinite, negative and zero values.
+
+Modal price validation covers missing, non-numeric,
+infinite and non-positive values.
+
+Classification validation covers state, district,
+commodity group, commodity, market, arrival unit
+and price unit.
+
+The supporting local evidence files are:
+
+- market_validation_summary.csv
+- market_validation_exceptions.csv
+
+These checks establish preliminary structural and
+numeric consistency within the downloaded dataset.
+
+They do not establish source business accuracy,
+grade compatibility, variety compatibility,
+market moisture basis or approved comparison methodology.
+
+No client purchase-data verification or production
+pipeline integration is implied by these results.
+
 
 
 
@@ -444,11 +796,111 @@ approval.
 - [Decision Log](decision-log.md)
 - [Market Data Sources](market-data-sources.md)
 
+### 12.1 Supporting Local Processing Scripts and Evidence
+
+The AGMARKNET market-data processing activities are
+supported by the following locally prepared Python
+scripts.
+
+| Script | Purpose |
+|---|---|
+| consolidate_agmarknet.py | Consolidates the 12 monthly reports and verifies file-level reconciliation |
+| analyze_market_coverage.py | Calculates monthly calendar coverage and identifies unreported market dates |
+| validate_market_data.py | Performs 18 preliminary market-data quality checks |
+| standardize_market_units.py | Standardizes arrival quantities and modal price measurement units |
+
+The following supporting CSV files have been generated.
+
+| Evidence File | Purpose |
+|---|---|
+| agmarknet_consolidated.csv | Consolidated market observations with source traceability |
+| file_reconciliation.csv | File-wise source and consolidated row reconciliation |
+| duplicate_market_dates.csv | Repeated market-date key investigation |
+| monthly_coverage.csv | Month-wise calendar coverage summary |
+| missing_market_dates.csv | Exact unreported market dates |
+| market_validation_summary.csv | Preliminary validation results |
+| market_validation_exceptions.csv | Validation exception records |
+| agmarknet_standardized.csv | Market observations with derived standardized units |
+
+The four Python scripts and eight CSV evidence files
+are maintained in a separate local workspace.
+
+The 12 original downloaded Excel reports are preserved
+separately and remain unchanged.
+
+These supporting files have not been committed to
+the Git repository or integrated into the production
+DuckDB or Parquet pipeline.
+
+Evidence sharing, repository inclusion and final
+integration will be coordinated with the project team.
+
+
 ## 13. Review and Handover
 
-Prepared for Tanishka Mukhi for review and
+Prepared for Tanishka Mukhi for team review and
 consolidation into the revised Design Document
 and Decision Log.
+
+### 13.1 Completed Local Market-Data Activities
+
+As of 31 December 2026, the following activities
+have been completed locally:
+
+- Collection of all 12 monthly AGMARKNET reports.
+- Consolidation of 442 market observations.
+- Verification of 285 Rajkot APMC records.
+- Verification of 157 Gondal APMC records.
+- Month-wise calendar coverage analysis.
+- Identification of 288 unreported market-days.
+- File-level reconciliation with zero differences.
+- Repeated market-date key verification with zero
+  repeated keys identified.
+- Execution of 18 preliminary data quality checks,
+  all passed with zero exception entries.
+- Measurement unit standardization with original
+  source values preserved.
+- Documentation of source traceability and
+  market comparison limitations.
+- Preparation of reusable local processing scripts
+  and supporting CSV evidence.
+
+### 13.2 Pending Decisions and Dependencies
+
+The following activities remain pending:
+
+- Team review of the market-data processing results.
+- Coordination of source documentation and evidence sharing.
+- Verification of published market moisture basis.
+- Client approval of the 12% normalization methodology.
+- Verification of cotton variety and grade compatibility.
+- Availability of minimum and maximum market prices
+  required by the existing Rajkot BRD grade rules.
+- Confirmation of Gondal grade-selection rules.
+- Confirmation of overlapping purchase-category priority.
+- Approval of the broker commission calculation base.
+- Approval of the financial impact methodology.
+- Final clean-table schema coordination.
+- Client purchase record-level market matching.
+- Production DuckDB and Parquet pipeline integration.
+
+### 13.3 Current Review Status
+
+The local AGMARKNET collection, consolidation,
+coverage analysis, preliminary validation and
+measurement unit standardization activities are
+completed for team review.
+
+The proposed recorded-rate comparison methodology
+remains subject to client approval.
+
+No 12% moisture-normalized comparison, broker
+commission amount or financial impact calculation
+has been implemented.
+
+The Week 3 market-data activity remains In Progress
+pending team review and resolution of applicable
+dependencies.
 
 Final methodology decisions and further development
 remain subject to client approval.
