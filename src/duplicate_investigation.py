@@ -16,7 +16,7 @@ def hash_transaction_id(transaction_id):
 
     A 12-hex-character prefix has only 48 bits and is not secure anonymization;
     predictable transaction IDs may be recovered by guessing and hashing.
-    """)
+    """
     return hashlib.sha256(
         transaction_id.encode("utf-8")
     ).hexdigest()[:12]
